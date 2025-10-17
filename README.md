@@ -1,13 +1,8 @@
 # Vulkan Tensorial Template Matching
 
-High-performance rotation-invariant template matching library using Vulkan compute shaders and tensor mathematics for GPU-accelerated image processing. Based on the research and mathematical principles from [Tensor-based template matching paper](https://arxiv.org/abs/2101.00296) (or your specific paper reference).
+High-performance rotation-invariant template matching library using Vulkan compute shaders and tensor mathematics for GPU-accelerated image processing. Based on the research and mathematical principles from a [Tensor-based template matching paper](https://arxiv.org/abs/2408.02398), by Antonio Martinez-Sanchez.
 
 ## Overview
-
-This library implements advanced tensorial template matching for detecting rotated templates in images. Unlike traditional approaches that only work with non-rotated templates, this library can detect templates at any rotation angle with sub-degree precision using degree-4 symmetric tensors and GPU acceleration.
-
-## Key Features
-
 ### Tensor-Based Mathematics
 - **Rotation-Invariant Detection**: Degree-4 symmetric tensors for single-pass detection at any rotation angle
 - **Sub-Degree Precision**: Analytical solutions for optimal rotation angles with 0.1° accuracy
@@ -26,7 +21,7 @@ This library implements advanced tensorial template matching for detecting rotat
 - **Real Image Workflow**: Full support for loading and processing actual image files
 - **Debug Visualisation**: Colour palette-based image annotation for debugging
 
-## Real Image Workflow
+## Usage:
 
 ### 1. Loading Images
 ```rust
@@ -84,7 +79,7 @@ Add to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-vulkan_tensor_matching = "0.1"
+vulkan_tensor_matching = { git = "https://github.com/alphastrata/vulkan_tensor_matching?tab=readme-ov-file" }
 ```
 
 ### Async Runtime Configuration
@@ -104,8 +99,6 @@ Pollster is the default async runtime. Alternative runtimes are available:
 - **Tokio**: Full-featured async runtime with extensive ecosystem and advanced features
 - **Smol**: Lightweight async runtime focused on simplicity and performance
 
-Each runtime can be enabled using feature flags as shown above. The library will automatically use the appropriate runtime based on the selected features.
-
 ## Performance Benefits
 Compared to traditional template matching:
 - **10-180x faster** with CPU optimizations (shown in benchmarks)
@@ -115,8 +108,6 @@ Compared to traditional template matching:
 - **Sub-Degree Precision**: 0.1° rotation accuracy with tensor mathematics
 - **Noise Robustness**: Advanced algorithms resistant to variations
 - **Scalable**: Optimised for large images and templates
-
-See [BENCHMARKS.md](BENCHMARKS.md) for detailed performance comparisons with imageproc.
 
 ## Debug Visualisation
 Results can be annotated with consistent colour palette:
@@ -129,28 +120,5 @@ Results can be annotated with consistent colour palette:
 - **High threshold (0.9+)**: Fewer false positives, high confidence
 - **Medium threshold (0.8+)**: Balanced detection rate
 - **Low threshold (0.7+)**: More detections, more false positives
-
-## Examples
-See the `examples/` directory for complete workflows:
-- `practical_example.rs`: Real image loading and processing workflow
-- `workflow.rs`: Complete end-to-end template matching workflow
-- `real_image_processing.rs`: Detailed example with actual test.png
-- `match_images.rs`: Basic API usage demonstration
-
-## Compatibility
-Designed for image processing workflows with:
-- Full compatibility with image crate ecosystem
-- Consistent API design for easy integration
-- Professional logging without intrusive output
-
-## Practical Applications
-- Manufacturing quality control
-- Surveillance object detection  
-- Medical image analysis
-- Satellite/aerial imagery processing
-- Augmented reality object recognition
-- Computer vision research
-- Industrial automation systems
-
 ## Licence
 MIT Licence - see LICENCE file for details.
