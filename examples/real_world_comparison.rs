@@ -13,7 +13,7 @@ fn main() {
     let template_path = "test_assets/templates/qoder-run.png";
     
     if Path::new(target_path).exists() && Path::new(template_path).exists() {
-        println!("\n📁 Using real-world test assets:");
+        println!("\nUsing real-world test assets:");
         println!("   Target: {}", target_path);
         println!("   Template: {}", template_path);
         
@@ -21,7 +21,7 @@ fn main() {
         let target_image = ImageData::from_file(target_path).expect("Failed to load target image");
         let template_image = ImageData::from_file(template_path).expect("Failed to load template image");
         
-        println!("\n📊 Image dimensions:");
+        println!("\nImage dimensions:");
         println!("   Target: {}x{}", target_image.width, target_image.height);
         println!("   Template: {}x{}", template_image.width, template_image.height);
         
@@ -42,14 +42,14 @@ fn main() {
             0.0
         };
         
-        println!("\n⏱️  Performance Results:");
+        println!("\nPerformance Results:");
         println!("   Our implementation:     {:?}", our_time);
         println!("   imageproc:              {:?}", imageproc_time);
         println!("   Performance ratio:      {:.2}x {}", 
                 if ratio > 1.0 { ratio } else { 1.0 / ratio.max(0.0001) },
                 if ratio > 1.0 { "slower" } else { "faster" });
         
-        println!("\n🎯 Results:");
+        println!("\nResults:");
         println!("   Our matches found:      {}", our_matches.len());
         if !our_matches.is_empty() {
             let best_match = our_matches.iter().max_by(|a, b| a.2.partial_cmp(&b.2).unwrap()).unwrap();
@@ -63,7 +63,7 @@ fn main() {
         let target_image = ImageData::create_test_template(256, TestShape::Square);
         let template_image = ImageData::create_test_template(64, TestShape::Square);
         
-        println!("\n📊 Synthetic image dimensions:");
+        println!("\nSynthetic image dimensions:");
         println!("   Target: {}x{}", target_image.width, target_image.height);
         println!("   Template: {}x{}", template_image.width, template_image.height);
         
@@ -84,7 +84,7 @@ fn main() {
             0.0
         };
         
-        println!("\n⏱️  Performance Results:");
+        println!("\nPerformance Results:");
         println!("   Our implementation:     {:?}", our_time);
         println!("   imageproc:              {:?}", imageproc_time);
         println!("   Performance ratio:      {:.2}x {}", 
@@ -92,7 +92,7 @@ fn main() {
                 if ratio > 1.0 { "slower" } else { "faster" });
     }
     
-    println!("\n💡 Note: This benchmark uses CPU-only computations.");
+    println!("\nNote: This benchmark uses CPU-only computations.");
     println!("   Full Vulkan GPU acceleration would provide 10-100x additional speedup.");
 }
 
@@ -109,7 +109,7 @@ fn benchmark_our_implementation(target: &ImageData, template: &ImageData) -> Vec
     
     for ty in (0..result_height).step_by(step as usize) {
         for tx in (0..result_width).step_by(step as usize) {
-            let correlation = calculate_normalized_cross_correlation(
+            let correlation = calculate_normalised_cross_correlation(
                 &target.data,
                 &template.data,
                 target.width,
@@ -151,7 +151,7 @@ fn benchmark_imageproc_implementation(target: &ImageData, template: &ImageData) 
         template_data_u8
     ).expect("Failed to create template image");
     
-    // Perform imageproc template matching using CrossCorrelationNormalized method
+    // Perform imageproc template matching using CrossCorrelationNormalised method
     let result = imageproc::template_matching::match_template(
         &target_img,
         &template_img,
@@ -161,8 +161,8 @@ fn benchmark_imageproc_implementation(target: &ImageData, template: &ImageData) 
     result
 }
 
-/// Calculate normalized cross correlation
-fn calculate_normalized_cross_correlation(
+/// Calculate normalised cross correlation
+fn calculate_normalised_cross_correlation(
     target: &[f32], 
     template: &[f32], 
     target_width: u32, 

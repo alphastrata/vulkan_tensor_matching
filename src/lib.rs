@@ -25,7 +25,7 @@ pub use pollster;
 pub use ash;
 pub use gpu_allocator;
 
-// Log initialization - should be called at application start
+// Log initialisation - should be called at application start
 pub fn init_logging() {
     env_logger::init();
 }

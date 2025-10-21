@@ -51,7 +51,7 @@ void main() {
 
     uint result_idx = global_id.y * result_width + global_id.x;
 
-    // Initialize accumulated tensor
+    // Initialise accumulated tensor
     VulkanTensor2D accumulated_tensor;
     for (uint i = 0; i < 8; ++i) {
         accumulated_tensor.components[i] = 0.0;

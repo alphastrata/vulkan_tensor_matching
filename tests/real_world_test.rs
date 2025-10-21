@@ -9,9 +9,9 @@ fn calculate_correlation(target: &[f32], template: &[f32], target_width: u32, te
 
     let mut target_sum = 0.0;
     let mut template_sum = 0.0;
-    // let mut target_sum_sq = 0.0;  // Not used in normalized cross correlation
-    // let mut template_sum_sq = 0.0;  // Not used in normalized cross correlation
-    // let mut product_sum = 0.0;  // Not used in normalized cross correlation
+    // let mut target_sum_sq = 0.0;  // Not used in normalised cross correlation
+    // let mut template_sum_sq = 0.0;  // Not used in normalised cross correlation
+    // let mut product_sum = 0.0;  // Not used in normalised cross correlation
 
     for y in 0..template_height {
         for x in 0..template_width {
@@ -117,7 +117,7 @@ fn test_real_world_template_matching() {
                 
                 if correlation > best_correlation {
                     best_correlation = correlation;
-                    best_x = tx + template_image.width / 2; // center of template
+                    best_x = tx + template_image.width / 2; // centre of template
                     best_y = ty + template_image.height / 2;
                 }
             }
@@ -193,7 +193,7 @@ fn test_qoder_reference_matching() {
                         
                         if correlation > best_correlation {
                             best_correlation = correlation;
-                            best_x = tx + template_image.width / 2; // center of template
+                            best_x = tx + template_image.width / 2; // centre of template
                             best_y = ty + template_image.height / 2;
                         }
                     }

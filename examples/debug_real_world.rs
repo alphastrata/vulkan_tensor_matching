@@ -56,11 +56,11 @@ fn benchmark_our_implementation(target: &ImageData, template: &ImageData) -> Vec
     let result_height = target.height - template.height + 1;
     
     // Sample positions to reduce computation (but do it efficiently for a true comparison)
-    let step = 1; // For the real benchmark, let's do every position but optimize the algorithm
+    let step = 1; // For the real benchmark, let's do every position but optimise the algorithm
     
     for ty in (0..result_height).step_by(step) {
         for tx in (0..result_width).step_by(step) {
-            let correlation = calculate_normalized_cross_correlation(
+            let correlation = calculate_normalised_cross_correlation(
                 &target.data,
                 &template.data,
                 target.width,
@@ -96,7 +96,7 @@ fn benchmark_our_implementation_sampled(target: &ImageData, template: &ImageData
                 break;
             }
             
-            let correlation = calculate_normalized_cross_correlation(
+            let correlation = calculate_normalised_cross_correlation(
                 &target.data,
                 &template.data,
                 target.width,
@@ -117,8 +117,8 @@ fn benchmark_our_implementation_sampled(target: &ImageData, template: &ImageData
     matches
 }
 
-/// Calculate normalized cross correlation
-fn calculate_normalized_cross_correlation(
+/// Calculate normalised cross correlation
+fn calculate_normalised_cross_correlation(
     target: &[f32], 
     template: &[f32], 
     target_width: u32, 

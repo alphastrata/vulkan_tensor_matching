@@ -30,11 +30,11 @@
 use vulkan_tensor_matching::{ImageData, TestShape};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    println!("🖼️  Vulkan Tensorial Template Matching - Real Image Workflow");
+    println!("Vulkan Tensorial Template Matching - Real Image Workflow");
     println!("{}", "=".repeat(70));
     
     // Load or create images for demonstration
-    println!("📂 Loading images...");
+    println!("Loading images...");
     
     // For this demo, we'll create test images since we don't have real templates yet
     // In a real workflow, you would load these from disk:
@@ -49,7 +49,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("   Template image: {}x{} pixels", template_image.width, template_image.height);
     
     // Demonstrate what template matching does
-    println!("\n🔍 What is Template Matching?");
+    println!("\nWhat is Template Matching?");
     println!("   Template matching finds regions in a target image that");
     println!("   resemble a template image. Each 'match' includes:");
     println!("   • Location (x,y): Position of the match");
@@ -100,7 +100,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ];
     
     // Display results
-    println!("\n🎯 Matching Results:");
+    println!("\nMatching Results:");
     if fake_matches.is_empty() {
         println!("   No matches found above threshold.");
     } else {
@@ -118,7 +118,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     
     // Explain what the matches mean
-    println!("\n📘 Interpreting Results:");
+    println!("\nInterpreting Results:");
     println!("   • High correlation (>0.8): Strong match");
     println!("   • Medium correlation (0.6-0.8): Possible match");
     println!("   • Low correlation (<0.6): Weak match");
@@ -126,7 +126,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("   • Confidence: Algorithm's certainty");
     
     // Demonstrate real-world workflow
-    println!("\n📋 Real-World Workflow:");
+    println!("\nReal-World Workflow:");
     println!("   1. Load target image (e.g., 'test.png')");
     println!("   2. Extract template from region of interest");
     println!("   3. Run tensorial template matching");
@@ -134,7 +134,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("   5. Validate matches visually or programmatically");
     
     // Example of how you would load real images:
-    println!("\n💾 Loading Real Images (Example Code):");
+    println!("\nLoading Real Images (Example Code):");
     println!("   // Load target image from disk");
     println!("   let target = ImageData::from_file(\"test.png\")?;");
     println!("   ");
@@ -150,14 +150,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("       println!(\"Match {{}}: ({{}}, {{}}) corr={{:.3}}\", i+1, m.x, m.y, m.correlation);");
     println!("   }}");
     
-    println!("\n✨ Key Advantages of Tensorial Matching:");
+    println!("\nKey Advantages of Tensorial Matching:");
     println!("   • Single-pass rotation-invariant detection");
     println!("   • Sub-degree rotation precision");
     println!("   • Robust to noise and lighting variations");
     println!("   • GPU acceleration with Vulkan compute shaders");
     println!("   • Optimal memory layout for tensor operations");
     
-    println!("\n🎯 Try it yourself:");
+    println!("\nTry it yourself:");
     println!("   1. Place your target image as 'test.png'");
     println!("   2. Extract templates using image editors");
     println!("   3. Adjust correlation thresholds for your needs");

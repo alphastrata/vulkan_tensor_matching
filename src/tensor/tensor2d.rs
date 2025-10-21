@@ -162,18 +162,18 @@ impl TensorField2D {
         y: u32,
         angle: f32
     ) -> f32 {
-        let center_x = width as f32 / 2.0;
-        let center_y = height as f32 / 2.0;
+        let centre_x = width as f32 / 2.0;
+        let centre_y = height as f32 / 2.0;
 
-        // Translate to center
-        let dx = x as f32 - center_x;
-        let dy = y as f32 - center_y;
+        // Translate to centre
+        let dx = x as f32 - centre_x;
+        let dy = y as f32 - centre_y;
 
         // Apply rotation
         let cos_a = angle.cos();
         let sin_a = angle.sin();
-        let rotated_x = dx * cos_a - dy * sin_a + center_x;
-        let rotated_y = dx * sin_a + dy * cos_a + center_y;
+        let rotated_x = dx * cos_a - dy * sin_a + centre_x;
+        let rotated_y = dx * sin_a + dy * cos_a + centre_y;
 
         // Bilinear interpolation
         if rotated_x >= 0.0 && rotated_x < (width - 1) as f32

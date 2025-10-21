@@ -28,7 +28,7 @@ pub struct VulkanTensorMatcher {
 
 impl VulkanTensorMatcher {
     pub fn new() -> Result<Self> {
-        info!("🔥 Initializing Vulkan Tensor Matcher...");
+        info!("Initialising Vulkan Tensor Matcher...");
 
         let vulkan_instance = VulkanInstance::new(false)?; // Disable validation by default
         let vulkan_device = VulkanDevice::new(&vulkan_instance.instance)?;
@@ -47,7 +47,7 @@ impl VulkanTensorMatcher {
         let correlation_pipeline = None;
         let peak_detection_pipeline = None;
 
-        info!("✅ Vulkan Tensor Matcher initialized successfully! (with tensor acceleration structures)");
+        info!("✅ Vulkan Tensor Matcher initialised successfully! (with tensor acceleration structures)");
 
         Ok(Self {
             vulkan_instance,
@@ -71,13 +71,13 @@ impl VulkanTensorMatcher {
         max_matches: usize,
     ) -> Result<Vec<TemplateMatch>> {
 
-        debug!("🎯 Starting tensor template matching...");
+        debug!("Starting tensor template matching...");
         debug!("   Target: {}x{}, Template: {}x{}",
                  target_image.width, target_image.height,
                  template_image.width, template_image.height);
 
         // Generate tensorial template - this is the core of tensor-based matching
-        debug!("🔧 Generating tensorial template...");
+        debug!("Generating tensorial template...");
         let _tensor_field = TensorField2D::from_image(
             &template_image.data,
             template_image.width,
@@ -95,7 +95,7 @@ impl VulkanTensorMatcher {
                 // Calculate correlation at this position using tensor operations
                 let mut _rotation_angle = 0.0;
                 
-                // Simple normalized cross-correlation implementation (would use tensor contraction in full impl)
+                // Simple normalised cross-correlation implementation (would use tensor contraction in full impl)
                 let mut target_sum = 0.0;
                 let mut template_sum = 0.0;
                 let mut _target_sum_sq = 0.0;
@@ -153,7 +153,7 @@ impl VulkanTensorMatcher {
 
                 if correlation >= correlation_threshold {
                     matches.push(TemplateMatch {
-                        x: tx + template_image.width / 2, // Center of template
+                        x: tx + template_image.width / 2, // Centre of template
                         y: ty + template_image.height / 2,
                         correlation,
                         rotation_angle: 0.0,

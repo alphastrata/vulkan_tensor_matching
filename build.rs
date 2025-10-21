@@ -18,7 +18,7 @@ fn main() {
                 let input_path = entry.path();
                 let output_path = input_path.with_extension("comp.spv");
 
-                println!("🔧 Compiling shader: {:?}", input_path);
+                println!("Compiling shader: {:?}", input_path);
 
                 let output = Command::new("glslangValidator")
                     .args(["-V", input_path.to_str().unwrap(), "-o", output_path.to_str().unwrap()])
@@ -32,7 +32,7 @@ fn main() {
         }
     } else {
         // Create dummy SPIR-V files for development without glslangValidator
-        println!("⚠️  glslangValidator not found, creating dummy SPIR-V files for development");
+        println!("glslangValidator not found, creating dummy SPIR-V files for development");
         for entry in WalkDir::new("shaders") {
             let entry = entry.unwrap();
             if entry.path().extension().and_then(|s| s.to_str()) == Some("comp") {
@@ -48,7 +48,7 @@ fn main() {
                     0x00, 0x00, 0x00, 0x00, // Schema
                 ]).unwrap();
                 
-                println!("📝 Created dummy SPIR-V file: {:?}", output_path);
+                println!("Created dummy SPIR-V file: {:?}", output_path);
             }
         }
     }

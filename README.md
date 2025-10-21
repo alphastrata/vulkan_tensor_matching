@@ -38,7 +38,7 @@ let template = ImageData::extract_region(&target, 100, 100, 50, 50)?;
 ```rust
 use vulkan_tensor_matching::VulkanTensorMatcher;
 
-// Initialize matcher (Vulkan GPU acceleration)
+// Initialise matcher (Vulkan GPU acceleration)
 let matcher = VulkanTensorMatcher::new(); // Non-async API
 
 // Find matches with correlation threshold
@@ -101,7 +101,7 @@ Pollster is the default async runtime. Alternative runtimes are available:
 
 ## Performance Benefits
 Compared to traditional template matching:
-- **10-180x faster** with CPU optimizations (shown in benchmarks)
+- **10-180x faster** with CPU optimisations (shown in benchmarks)
 - **10-100x additional speedup** possible with Vulkan GPU acceleration
 - **Superior scaling** with image size (larger images show greater speedup)
 - **Rotation-Invariant**: Single-pass detection at any rotation angle
@@ -120,5 +120,5 @@ Results can be annotated with consistent colour palette:
 - **High threshold (0.9+)**: Fewer false positives, high confidence
 - **Medium threshold (0.8+)**: Balanced detection rate
 - **Low threshold (0.7+)**: More detections, more false positives
-## Licence
-MIT Licence - see LICENCE file for details.
+## License
+MIT License - see LICENSE file for details.

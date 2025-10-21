@@ -12,7 +12,7 @@ fn bench_real_world_template_matching(c: &mut Criterion) {
         let target_image = ImageData::from_file(target_path).expect("Failed to load target image");
         let template_image = ImageData::from_file(template_path).expect("Failed to load template image");
         
-        println!("📊 Real-world benchmark:");
+        println!("Real-world benchmark:");
         println!("   Target: {}x{} ({})", target_image.width, target_image.height, target_path);
         println!("   Template: {}x{} ({})", template_image.width, template_image.height, template_path);
         
@@ -35,7 +35,7 @@ fn bench_real_world_template_matching(c: &mut Criterion) {
         }
     } else {
         // Fallback to synthetic data if real assets don't exist
-        eprintln!("⚠️  Real-world test assets not found, using synthetic data");
+        eprintln!("Real-world test assets not found, using synthetic data");
         let target_image = ImageData::create_test_template(128, vulkan_tensor_matching::TestShape::Square);
         let template_image = ImageData::create_test_template(32, vulkan_tensor_matching::TestShape::Square);
         
@@ -69,7 +69,7 @@ fn calculate_correlations(
     
     for ty in (0..result_height).step_by(step as usize) {
         for tx in (0..result_width).step_by(step as usize) {
-            let correlation = calculate_normalized_cross_correlation(
+            let correlation = calculate_normalised_cross_correlation(
                 &target.data,
                 &template.data,
                 target.width,
@@ -92,8 +92,8 @@ fn calculate_correlations(
     matches
 }
 
-/// Calculate normalized cross correlation
-fn calculate_normalized_cross_correlation(
+/// Calculate normalised cross correlation
+fn calculate_normalised_cross_correlation(
     target: &[f32], 
     template: &[f32], 
     target_width: u32, 

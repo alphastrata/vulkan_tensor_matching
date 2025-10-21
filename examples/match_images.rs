@@ -14,13 +14,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     log::info!("This example demonstrates the API concepts.");
     log::info!("A full implementation would use Vulkan compute shaders for GPU acceleration.");
-    log::info!("However, Vulkan initialization is skipped in this example to avoid segfaults without GPU drivers.");
+    log::info!("However, Vulkan initialisation is skipped in this example to avoid segfaults without GPU drivers.");
 
     // In a real implementation with Vulkan, you would:
     /*
-    // Initialize matcher
+    // Initialise matcher
     let matcher = VulkanTensorMatcher::new()?;
-    log::debug!("Matcher initialized");
+    log::debug!("Matcher initialised");
 
     // Perform template matching
     let matches = matcher.match_template(

@@ -76,7 +76,7 @@ fn calculate_correlations(
     
     for ty in (0..result_height).step_by(step as usize) {
         for tx in (0..result_width).step_by(step as usize) {
-            let correlation = calculate_normalized_cross_correlation(
+            let correlation = calculate_normalised_cross_correlation(
                 &target.data,
                 &template.data,
                 target.width,
@@ -99,8 +99,8 @@ fn calculate_correlations(
     matches
 }
 
-/// Calculate normalized cross correlation
-fn calculate_normalized_cross_correlation(
+/// Calculate normalised cross correlation
+fn calculate_normalised_cross_correlation(
     target: &[f32], 
     template: &[f32], 
     target_width: u32, 

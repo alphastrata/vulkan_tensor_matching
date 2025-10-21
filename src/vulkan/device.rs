@@ -25,14 +25,14 @@ impl VulkanDevice {
             .ok_or_else(|| TensorMatchingError::NoGpuFound)?;
 
         let device_name = Self::get_device_name(instance, physical_device);
-        info!("🖥️  Selected GPU: {}", device_name);
+        info!("Selected GPU: {}", device_name);
 
         let device_properties = unsafe { instance.get_physical_device_properties(physical_device) };
         let device_memory_properties = unsafe { instance.get_physical_device_memory_properties(physical_device) };
 
         // Print compute capabilities
         let limits = &device_properties.limits;
-        debug!("📊 Compute Capabilities:");
+        debug!("Compute Capabilities:");
         debug!("   Max compute workgroup size: {}x{}x{}", 
                limits.max_compute_work_group_size[0],
                limits.max_compute_work_group_size[1],

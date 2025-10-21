@@ -64,7 +64,7 @@ fn benchmark_our_implementation(target: &ImageData, template: &ImageData) -> Vec
     
     for ty in (0..result_height).step_by(step as usize) {
         for tx in (0..result_width).step_by(step as usize) {
-            let correlation = calculate_normalized_cross_correlation(
+            let correlation = calculate_normalised_cross_correlation(
                 &target.data,
                 &template.data,
                 target.width,
@@ -106,7 +106,7 @@ fn benchmark_imageproc_implementation(target: &ImageData, template: &ImageData) 
         template_data_u8
     ).expect("Failed to create template image");
     
-    // Perform imageproc template matching using CrossCorrelationNormalized method
+    // Perform imageproc template matching using CrossCorrelationNormalised method
     // Note: This function returns ImageBuffer<Luma<f32>, Vec<f32>> regardless of input type
     let result = imageproc::template_matching::match_template(
         &target_img,
@@ -117,8 +117,8 @@ fn benchmark_imageproc_implementation(target: &ImageData, template: &ImageData) 
     result
 }
 
-/// Calculate normalized cross correlation
-fn calculate_normalized_cross_correlation(
+/// Calculate normalised cross correlation
+fn calculate_normalised_cross_correlation(
     target: &[f32], 
     template: &[f32], 
     target_width: u32, 

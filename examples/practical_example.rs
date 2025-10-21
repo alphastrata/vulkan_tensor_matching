@@ -39,7 +39,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     log::info!("This example demonstrates the API concepts.");
     log::info!("A full implementation would use Vulkan compute shaders for GPU acceleration.");
-    log::info!("However, Vulkan initialization is skipped in this example to avoid segfaults without GPU drivers.");
+    log::info!("However, Vulkan initialisation is skipped in this example to avoid segfaults without GPU drivers.");
 
     // Instead of performing actual template matching, we'll simulate the results
     let matches = vec![

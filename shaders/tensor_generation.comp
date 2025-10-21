@@ -21,7 +21,7 @@ layout(set = 0, binding = 2) uniform Parameters {
     uint padding;
 } params;
 
-// Local workgroup size optimized for tensor operations
+// Local workgroup size optimised for tensor operations
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
 // Shared memory for caching rotated values
@@ -38,14 +38,14 @@ void main() {
     uint pixel_idx = global_id.y * params.width + global_id.x;
     float angle_step = 2.0 * 3.14159265359 / float(params.num_angles);
 
-    // Initialize accumulated tensor
+    // Initialise accumulated tensor
     VulkanTensor2D accumulated_tensor;
     for (uint i = 0; i < 8; ++i) {
         accumulated_tensor.components[i] = 0.0;
     }
 
-    float center_x = float(params.width) * 0.5;
-    float center_y = float(params.height) * 0.5;
+    float centre_x = float(params.width) * 0.5;
+    float centre_y = float(params.height) * 0.5;
 
     // Integrate over all rotation angles
     for (uint angle_idx = 0; angle_idx < params.num_angles; ++angle_idx) {
@@ -53,7 +53,7 @@ void main() {
 
         // Get rotated intensity with optimised bilinear interpolation
         float intensity = getRotatedIntensity(
-            global_id.x, global_id.y, angle, center_x, center_y
+            global_id.x, global_id.y, angle, centre_x, centre_y
         );
 
         // Compute tensor components for this rotation
@@ -81,16 +81,16 @@ void main() {
     tensor_field[pixel_idx] = accumulated_tensor;
 }
 
-float getRotatedIntensity(uint x, uint y, float angle, float center_x, float center_y) {
-    // Transform coordinates to center
-    float dx = float(x) - center_x;
-    float dy = float(y) - center_y;
+float getRotatedIntensity(uint x, uint y, float angle, float centre_x, float centre_y) {
+    // Transform coordinates to centre
+    float dx = float(x) - centre_x;
+    float dy = float(y) - centre_y;
 
     // Apply rotation
     float cos_a = cos(angle);
     float sin_a = sin(angle);
-    float rx = dx * cos_a - dy * sin_a + center_x;
-    float ry = dx * sin_a + dy * cos_a + center_y;
+    float rx = dx * cos_a - dy * sin_a + centre_x;
+    float ry = dx * sin_a + dy * cos_a + centre_y;
 
     // Bounds check
     if (rx < 0.0 || rx >= float(params.width - 1) ||

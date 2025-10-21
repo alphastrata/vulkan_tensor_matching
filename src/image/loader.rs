@@ -13,12 +13,12 @@ pub enum TestShape {
 pub enum MatchTemplateMethod {
     /// Sum of the squares of the difference between image and template pixel intensities. Smaller values indicate a better match.
     SumOfSquaredErrors,
-    /// Sum of the squares of the difference between image and template pixel intensities, normalized to a 0-1 range.
-    SumOfSquaredErrorsNormalized,
+    /// Sum of the squares of the difference between image and template pixel intensities, normalised to a 0-1 range.
+    SumOfSquaredErrorsNormalised,
     /// Cross-correlation of the template and image.
     CrossCorrelation,
-    /// Cross-correlation of the template and image, normalized to a 0-1 range.
-    CrossCorrelationNormalized,
+    /// Cross-correlation of the template and image, normalised to a 0-1 range.
+    CrossCorrelationNormalised,
 }
 
 #[derive(Debug, Clone)]
@@ -86,15 +86,15 @@ impl ImageData {
     /// Create a synthetic test template (useful for benchmarking)
     pub fn create_test_template(size: u32, shape: TestShape) -> Self {
         let mut data = vec![0.0; (size * size) as usize];
-        let center = size as f32 / 2.0;
+        let centre = size as f32 / 2.0;
 
         match shape {
             TestShape::Square => {
                 let half_size = size as f32 * 0.3;
                 for y in 0..size {
                     for x in 0..size {
-                        let dx = x as f32 - center;
-                        let dy = y as f32 - center;
+                        let dx = x as f32 - centre;
+                        let dy = y as f32 - centre;
 
                         if dx.abs() <= half_size && dy.abs() <= half_size {
                             data[(y * size + x) as usize] = 1.0;
@@ -106,8 +106,8 @@ impl ImageData {
                 let radius = size as f32 * 0.3;
                 for y in 0..size {
                     for x in 0..size {
-                        let dx = x as f32 - center;
-                        let dy = y as f32 - center;
+                        let dx = x as f32 - centre;
+                        let dy = y as f32 - centre;
                         let distance = (dx * dx + dy * dy).sqrt();
 
                         if distance <= radius {
@@ -122,8 +122,8 @@ impl ImageData {
 
                 for y in 0..size {
                     for x in 0..size {
-                        let dx = (x as i32 - center as i32).unsigned_abs();
-                        let dy = (y as i32 - center as i32).unsigned_abs();
+                        let dx = (x as i32 - centre as i32).unsigned_abs();
+                        let dy = (y as i32 - centre as i32).unsigned_abs();
 
                         if (dx <= arm_length && dy <= thickness) ||
                            (dy <= arm_length && dx <= thickness) {
@@ -215,11 +215,11 @@ impl ImageData {
 
     fn generate_gaussian_kernel(size: usize, sigma: f32) -> Vec<f32> {
         let mut kernel = vec![0.0; size];
-        let center = size / 2;
+        let centre = size / 2;
         let variance = sigma * sigma;
 
         for (i, value) in kernel.iter_mut().enumerate().take(size) {
-            let x = i as i32 - center as i32;
+            let x = i as i32 - centre as i32;
             *value = (-(x * x) as f32 / (2.0 * variance)).exp();
         }
 
@@ -308,7 +308,7 @@ impl ImageData {
                 }
                 score
             },
-            MatchTemplateMethod::SumOfSquaredErrorsNormalized => {
+            MatchTemplateMethod::SumOfSquaredErrorsNormalised => {
                 let mut score = 0.0f32;
                 let mut img_sum = 0.0f32;
                 let mut templ_sum = 0.0f32;
@@ -338,7 +338,7 @@ impl ImageData {
                     }
                 }
                 
-                // Normalize to 0-1 range
+                // Normalise to 0-1 range
                 score / ((template.width * template.height) as f32)
             },
             MatchTemplateMethod::CrossCorrelation => {
@@ -353,7 +353,7 @@ impl ImageData {
                 }
                 score
             },
-            MatchTemplateMethod::CrossCorrelationNormalized => {
+            MatchTemplateMethod::CrossCorrelationNormalised => {
                 let mut img_sum = 0.0f32;
                 let mut templ_sum = 0.0f32;
                 let mut img_sum_sq = 0.0f32;

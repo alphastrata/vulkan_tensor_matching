@@ -96,9 +96,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     log::info!("   Created sample template: {}x{} pixels", 
              template_image.width, template_image.height);
     
-    // Step 3: Initialize Vulkan matcher
-    log::info!("\nStep 3: Initializing Vulkan Matcher");
-    log::info!("   In a full implementation, this would initialize");
+    // Step 3: Initialise Vulkan matcher
+    log::info!("\nStep 3: Initialising Vulkan Matcher");
+    log::info!("   In a full implementation, this would initialise");
     log::info!("   Vulkan compute shaders for GPU acceleration.");
     log::info!("   ");
     log::info!("   let matcher = VulkanTensorMatcher::new(); // Non-async API");

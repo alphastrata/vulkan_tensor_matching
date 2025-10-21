@@ -14,7 +14,7 @@ fn main() {
     println!("\n2. Testing match_template:");
     let target = ImageData::create_test_template(50, TestShape::Square);
     let template = ImageData::create_test_template(10, TestShape::Square);
-    let result = target.match_template(&template, MatchTemplateMethod::CrossCorrelationNormalized);
+    let result = target.match_template(&template, MatchTemplateMethod::CrossCorrelationNormalised);
     println!("   Template matching result: {}x{}", result.width, result.height);
     
     // Test compress
