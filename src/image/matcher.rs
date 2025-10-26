@@ -1,3 +1,5 @@
+// src/image/matcher.rs
+
 use crate::error::{Result, TensorMatchingError};
 use crate::image::loader::ImageData;
 use crate::vulkan::{device::VulkanDevice, instance::VulkanInstance, memory::VulkanMemoryManager};
@@ -42,7 +44,7 @@ impl VulkanTensorMatcher {
         info!("Initialising Vulkan Tensor Matcher…");
 
         // ---------- Vulkan instance / device ----------
-        let vulkan_instance = VulkanInstance::new(false)?; // validation disabled
+        let vulkan_instance = VulkanInstance::new(false)?;
         let vulkan_device = VulkanDevice::new(&vulkan_instance.instance)?;
 
         // ---------- Memory manager ----------
@@ -237,14 +239,14 @@ impl VulkanTensorMatcher {
         struct PushConstants {
             target_width: u32,
             target_height: u32,
-            template_width: u32,
-            template_height: u32,
+            tmpl_width: u32,
+            tmpl_height: u32,
         }
         let pc = PushConstants {
             target_width: target_image.width,
             target_height: target_image.height,
-            template_width: template_image.width,
-            template_height: template_image.height,
+            tmpl_width: template_image.width,
+            tmpl_height: template_image.height,
         };
 
         // ---------- Record commands ----------
