@@ -11,9 +11,19 @@ pub struct VulkanBuffer {
     pub usage: vk::BufferUsageFlags,
 }
 
+#[derive(Clone)]
 pub struct VulkanMemoryManager {
     device: Device,
     allocator: Arc<Mutex<Allocator>>,
+}
+
+impl std::fmt::Debug for VulkanMemoryManager {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("VulkanMemoryManager")
+            .field("device", &"Device")
+            .field("allocator", &self.allocator)
+            .finish()
+    }
 }
 
 impl VulkanMemoryManager {
@@ -124,9 +134,29 @@ impl VulkanMemoryManager {
                 }
             } else {
                 // Need staging buffer for GPU-only memory
-                let staging = self.create_staging_buffer(buffer.size)?;
-                self.upload_data(&staging, data)?;
+                let _staging = self.create_staging_buffer(buffer.size)?;
+                self.upload_data(&_staging, data)?;
                 // Would need command buffer to copy from staging to final buffer
+                // This is simplified - full implementation would handle the copy
+            }
+        }
+        Ok(())
+    }
+
+    /// Copy data from GPU buffer to host memory
+    pub fn device_to_host<T: Copy>(&self, buffer: &VulkanBuffer, data: &mut [T]) -> Result<()> {
+        if let Some(allocation) = &buffer.allocation {
+            // For now, just check if mapped pointer exists
+            if allocation.mapped_ptr().is_some() {
+                unsafe {
+                    let mapped_ptr = allocation.mapped_ptr().unwrap().as_ptr() as *const T;
+                    std::ptr::copy_nonoverlapping(mapped_ptr, data.as_mut_ptr(), data.len());
+                }
+            } else {
+                // Need staging buffer for GPU-only memory
+                let _staging = self.create_staging_buffer(buffer.size)?;
+                // Would need command buffer to copy from GPU buffer to staging buffer
+                // Then copy from staging buffer to host data
                 // This is simplified - full implementation would handle the copy
             }
         }

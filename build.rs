@@ -8,7 +8,7 @@ fn main() {
     let out_dir = env::var("OUT_DIR").expect("OUT_DIR not set");
     let out_path = Path::new(&out_dir).join("corr.spv");
     let shader_source = fs::read_to_string(shader_path).expect("Failed to read shader source");
-    let mut compiler = shaderc::Compiler::new().expect("Failed to create shader compiler");
+    let compiler = shaderc::Compiler::new().expect("Failed to create shader compiler");
     let compile_options = shaderc::CompileOptions::new().expect("Failed to init compile options");
     let binary_result = compiler
         .compile_into_spirv(

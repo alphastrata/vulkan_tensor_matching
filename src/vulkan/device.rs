@@ -3,6 +3,7 @@ use log::{debug, info};
 use crate::error::{Result, TensorMatchingError};
 use std::ffi::CStr;
 
+#[derive(Clone)]
 pub struct VulkanDevice {
     pub physical_device: vk::PhysicalDevice,
     pub device: Device,
@@ -10,6 +11,19 @@ pub struct VulkanDevice {
     pub compute_queue_family_index: u32,
     pub device_memory_properties: vk::PhysicalDeviceMemoryProperties,
     pub device_properties: vk::PhysicalDeviceProperties,
+}
+
+impl std::fmt::Debug for VulkanDevice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("VulkanDevice")
+            .field("physical_device", &self.physical_device)
+            .field("device", &"Device")
+            .field("compute_queue", &self.compute_queue)
+            .field("compute_queue_family_index", &self.compute_queue_family_index)
+            .field("device_memory_properties", &self.device_memory_properties)
+            .field("device_properties", &self.device_properties)
+            .finish()
+    }
 }
 
 impl VulkanDevice {

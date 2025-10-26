@@ -1,4 +1,5 @@
 use thiserror::Error;
+use ash::{vk};
 
 #[derive(Error, Debug)]
 pub enum TensorMatchingError {
@@ -31,6 +32,9 @@ pub enum TensorMatchingError {
     
     #[error("FromBytesWithNul error: {0}")]
     FromBytesWithNulError(#[from] std::ffi::FromBytesWithNulError),
+    
+    #[error("Pipeline creation error: {0:?}")]
+    PipelineCreationError((Vec<vk::Pipeline>, vk::Result)),
 }
 
 pub type Result<T> = std::result::Result<T, TensorMatchingError>;

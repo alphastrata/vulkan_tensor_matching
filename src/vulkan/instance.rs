@@ -3,10 +3,21 @@ use log::debug;
 use crate::error::{Result, TensorMatchingError};
 use std::ffi::{CStr, CString};
 
+#[derive(Clone)]
 pub struct VulkanInstance {
     pub entry: Entry,
     pub instance: Instance,
     pub debug_utils: Option<(ash::ext::debug_utils::Instance, vk::DebugUtilsMessengerEXT)>,
+}
+
+impl std::fmt::Debug for VulkanInstance {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("VulkanInstance")
+            .field("entry", &"Entry")
+            .field("instance", &"Instance")
+            .field("debug_utils", &"DebugUtils")
+            .finish()
+    }
 }
 
 impl VulkanInstance {

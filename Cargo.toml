@@ -5,6 +5,14 @@ edition = "2024"
 authors = ["jer, <alphastrata@gmail.com>"]
 description = "High-performance rotation-invariant template matching library using Vulkan compute shaders and tensor mathematics for GPU-accelerated image processing"
 
+[[example]]
+name = "vulkan_matching"
+path = "examples/vulkan_matching.rs"
+
+[[example]]
+name = "vulkan_matching_files"
+path = "examples/vulkan_matching_files.rs"
+
 [dependencies]
 ash = "0.38"
 ash-window = "0.13"
@@ -39,10 +47,6 @@ image = "0.25"
 [[bench]]
 name = "comparison_benchmark"
 harness = false
-
-[[example]]
-name = "match_images"
-path = "examples/match_images.rs"
 
 [features]
 default = ["pollster"]
