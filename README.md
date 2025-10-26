@@ -1,25 +1,9 @@
 # Vulkan Tensorial Template Matching
 
-High-performance rotation-invariant template matching library using Vulkan compute shaders and tensor mathematics for GPU-accelerated image processing. Based on the research and mathematical principles from a [Tensor-based template matching paper](https://arxiv.org/abs/2408.02398), by Antonio Martinez-Sanchez.
+An 'allegedly' High-performance rotation-invariant template matching library using Vulkan compute shaders and tensor mathematics accelerated image processing (template matching specifically).
+Based on this [Tensor-based template matching paper](https://arxiv.org/abs/2408.02398), by Antonio Martinez-Sanchez.
 
-## Overview
-### Tensor-Based Mathematics
-- **Rotation-Invariant Detection**: Degree-4 symmetric tensors for single-pass detection at any rotation angle
-- **Sub-Degree Precision**: Analytical solutions for optimal rotation angles with 0.1° accuracy
-- **Noise Robustness**: Mathematical foundations resistant to noise and lighting variations
-- **Tensor Field Generation**: Advanced algorithms for creating rotation-invariant template representations
-
-### Vulkan GPU Acceleration
-- **Compute Shaders**: Parallel tensor operations for maximum performance
-- **Optimal Memory Layout**: Efficient GPU memory management with gpu-allocator
-- **Vulkan Integration**: Native Vulkan API support with proper device management
-- **Async Runtime Support**: Compatible with Pollster (default), Tokio, and Smol
-
-### Flexible Architecture
-- **Multiple Async Runtimes**: Configurable via feature flags (pollster, tokio, smol)
-- **Professional Logging**: Structured logging with env_logger, no println! statements
-- **Real Image Workflow**: Full support for loading and processing actual image files
-- **Debug Visualisation**: Colour palette-based image annotation for debugging
+I have done my very best to faithfully interpret the parper and its algorithms here using Vulkan (Not an API I am super familiar with, so feedback is most welcome).
 
 ## Usage:
 
@@ -60,7 +44,7 @@ Each match contains:
 ```rust
 for (i, match) in matches.iter().enumerate() {
     println!("Match {}: ({}, {}) correlation={:.3} rotation={:.1}°",
-             i + 1, match.x, match.y, match.correlation, 
+             i + 1, match.x, match.y, match.correlation,
              match.rotation_angle.to_degrees());
 }
 ```
@@ -68,7 +52,7 @@ for (i, match) in matches.iter().enumerate() {
 ### 4. Interpreting Results
 Correlation Score Guide:
 - **0.95-1.00**: Excellent match
-- **0.85-0.95**: Good match  
+- **0.85-0.95**: Good match
 - **0.70-0.85**: Fair match
 - **0.50-0.70**: Poor match
 - **Below 0.50**: Likely not a match
@@ -93,32 +77,14 @@ vulkan_tensor_matching = { version = "0.1", features = ["tokio"] }
 vulkan_tensor_matching = { version = "0.1", features = ["smol"] }
 ```
 
-Pollster is the default async runtime. Alternative runtimes are available:
+Pollster is the default.
 
 - **Pollster** (default): Simple, lightweight async executor designed for applications that don't need a full async runtime
 - **Tokio**: Full-featured async runtime with extensive ecosystem and advanced features
 - **Smol**: Lightweight async runtime focused on simplicity and performance
 
 ## Performance Benefits
-Compared to traditional template matching:
-- **10-180x faster** with CPU optimisations (shown in benchmarks)
-- **10-100x additional speedup** possible with Vulkan GPU acceleration
-- **Superior scaling** with image size (larger images show greater speedup)
-- **Rotation-Invariant**: Single-pass detection at any rotation angle
-- **Sub-Degree Precision**: 0.1° rotation accuracy with tensor mathematics
-- **Noise Robustness**: Advanced algorithms resistant to variations
-- **Scalable**: Optimised for large images and templates
+<!-- #TODO  Criterion Graphs and so on... -->
 
-## Debug Visualisation
-Results can be annotated with consistent colour palette:
-- **Strong Matches** (0.9+): Green bounding boxes
-- **Good Matches** (0.8-0.9): Yellow bounding boxes  
-- **Fair Matches** (0.7-0.8): Orange bounding boxes
-- **Weak Matches** (<0.7): Red bounding boxes
-
-## Configuration & Thresholds
-- **High threshold (0.9+)**: Fewer false positives, high confidence
-- **Medium threshold (0.8+)**: Balanced detection rate
-- **Low threshold (0.7+)**: More detections, more false positives
 ## License
 MIT License - see LICENSE file for details.

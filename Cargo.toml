@@ -20,7 +20,6 @@ gpu-allocator = { version = "0.28", features = ["vulkan"] }
 log = "0.4"
 env_logger = "0.11"
 imageproc = "0.25"
-rusttype = "0.9"
 
 # Async options;
 pollster = { version = "0.4", default-features = false, optional = true }
@@ -34,12 +33,11 @@ walkdir = "2.4"
 
 [dev-dependencies]
 criterion = "0.5"
-imageproc = "0.25"
 test-case = "3.3"
 image = "0.25"
 
 [[bench]]
-name = "template_matching"
+name = "comparison_benchmark"
 harness = false
 
 [[example]]
