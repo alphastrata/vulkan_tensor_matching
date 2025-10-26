@@ -53,3 +53,7 @@ default = ["pollster"]
 tokio = ["dep:tokio"]
 smol = ["dep:smol"]
 pollster = ["dep:pollster"]
+
+[[example]]
+name = "vulkan_pipeline_demo"
+path = "examples/vulkan_pipeline_demo.rs"
