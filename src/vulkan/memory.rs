@@ -173,3 +173,10 @@ impl VulkanMemoryManager {
         Ok(())
     }
 }
+
+impl Drop for VulkanMemoryManager {
+    fn drop(&mut self) {
+        // The gpu_allocator handles cleanup automatically when dropped
+        // We just need to make sure all buffers are destroyed before this point
+    }
+}

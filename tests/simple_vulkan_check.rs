@@ -1,14 +1,25 @@
+use vulkan_tensor_matching::vulkan::{VulkanInstance, VulkanDevice, VulkanMemoryManager};
+
 #[test]
-fn test_vulkan_available() {
-    // Try to load Vulkan entry points
-    let entry = unsafe { ash::Entry::load() };
-    assert!(entry.is_ok(), "Failed to load Vulkan entry points: {:?}", entry.err());
+fn test_vulkan_components() {
+    // Test that we can create Vulkan components without segfault
+    let instance = VulkanInstance::new(false);
+    assert!(instance.is_ok(), "Failed to create Vulkan instance");
     
-    // Try to enumerate instance layer properties
-    let entry = entry.unwrap();
-    let layers = unsafe { entry.enumerate_instance_layer_properties() };
-    assert!(layers.is_ok(), "Failed to enumerate instance layer properties: {:?}", layers.err());
+    let instance = instance.unwrap();
+    let device = VulkanDevice::new(&instance.instance);
+    assert!(device.is_ok(), "Failed to create Vulkan device");
     
-    println!("Vulkan is available and working");
-    println!("Found {} instance layers", layers.unwrap().len());
+    let device = device.unwrap();
+    let memory_manager = VulkanMemoryManager::new(
+        &instance.instance,
+        device.device.clone(),
+        device.physical_device,
+    );
+    assert!(memory_manager.is_ok(), "Failed to create memory manager");
+    
+    // Clean up explicitly
+    drop(memory_manager);
+    drop(device);
+    drop(instance);
 }
