@@ -6,12 +6,24 @@ authors = ["jer, <alphastrata@gmail.com>"]
 description = "High-performance rotation-invariant template matching library using Vulkan compute shaders and tensor mathematics for GPU-accelerated image processing"
 
 [[example]]
-name = "vulkan_matching"
-path = "examples/vulkan_matching.rs"
+name = "lenna_template_matching"
+path = "examples/lenna_template_matching.rs"
 
 [[example]]
-name = "vulkan_matching_files"
-path = "examples/vulkan_matching_files.rs"
+name = "lenna_vulkan_matching"
+path = "examples/lenna_vulkan_matching.rs"
+
+[[bench]]
+name = "cpu_template_matching"
+harness = false
+
+[[bench]]
+name = "vulkan_template_matching"
+harness = false
+
+[[bench]]
+name = "comparison_benchmark"
+harness = false
 
 [dependencies]
 ash = "0.38"
@@ -28,6 +40,7 @@ gpu-allocator = { version = "0.28", features = ["vulkan"] }
 log = "0.4"
 env_logger = "0.11"
 imageproc = "0.25"
+ab_glyph = "0.2.22"
 
 # Async options;
 pollster = { version = "0.4", default-features = false, optional = true }
@@ -44,16 +57,8 @@ criterion = "0.5"
 test-case = "3.3"
 image = "0.25"
 
-[[bench]]
-name = "comparison_benchmark"
-harness = false
-
 [features]
 default = ["pollster"]
 tokio = ["dep:tokio"]
 smol = ["dep:smol"]
 pollster = ["dep:pollster"]
-
-[[example]]
-name = "vulkan_pipeline_demo"
-path = "examples/vulkan_pipeline_demo.rs"

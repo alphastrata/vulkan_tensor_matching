@@ -35,6 +35,9 @@ pub enum TensorMatchingError {
     
     #[error("Pipeline creation error: {0:?}")]
     PipelineCreationError((Vec<vk::Pipeline>, vk::Result)),
+    
+    #[error("Other error: {0}")]
+    Other(String),
 }
 
 pub type Result<T> = std::result::Result<T, TensorMatchingError>;

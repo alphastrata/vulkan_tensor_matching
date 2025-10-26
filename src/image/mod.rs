@@ -1,7 +1,10 @@
 pub mod loader;
 pub mod matcher;
 
+use ab_glyph::{FontRef, PxScale};
 use image::{Rgb, RgbImage};
+use imageproc::drawing::{draw_hollow_rect_mut, draw_text_mut};
+use imageproc::rect::Rect;
 use crate::image::matcher::TemplateMatch;
 
 /// Define a consistent colour palette for debugging annotations
@@ -28,10 +31,13 @@ pub fn annotate_image_with_matches(
     template_width: u32,
     template_height: u32,
 ) -> crate::error::Result<()> {
-    use imageproc::drawing::draw_hollow_rect_mut;
-    use imageproc::rect::Rect;
+    // Load the font for text rendering
+    const FONT_DATA: &[u8] = include_bytes!("../DejaVuSans.ttf");
+    let font = FontRef::try_from_slice(FONT_DATA)
+        .map_err(|_| crate::error::TensorMatchingError::Other("Failed to load font".to_string()))?;
+    let scale = PxScale::from(16.0);
     
-    for m in matches {
+    for (index, m) in matches.iter().enumerate() {
         // Determine the colour based on correlation
         let colour = if m.correlation > 0.9 {
             DebugColors::STRONG
@@ -55,11 +61,40 @@ pub fn annotate_image_with_matches(
         let rect = Rect::at(x1, y1).of_size((x2 - x1) as u32, (y2 - y1) as u32);
         draw_hollow_rect_mut(image, rect, colour);
         
-        // Log the match information (text drawing would happen here in a full implementation)
+        // Create text label with match information
+        let text = format!("T{}: {:.2}", index + 1, m.correlation);
+        
+        // Draw the text label above the bounding box
+        draw_text_mut(
+            image,
+            DebugColors::TEXT,
+            x1,
+            y1 - 20, // Position text above the box
+            scale,
+            &font,
+            &text,
+        );
+        
         log::debug!("Match annotation: ({}, {}) correlation: {:.3}", m.x, m.y, m.correlation);
     }
     
     Ok(())
+}
+
+/// Convert ImageData to RgbImage for visualization
+pub fn image_data_to_rgb_image(image_data: &ImageData) -> RgbImage {
+    // Create a new RGB image with the same dimensions
+    let mut rgb_image = RgbImage::new(image_data.width, image_data.height);
+    
+    // Convert the float data back to u8 values
+    for (i, pixel) in rgb_image.pixels_mut().enumerate() {
+        // Get the grayscale value (ImageData stores grayscale as f32)
+        let gray_value = (image_data.data[i].clamp(0.0, 1.0) * 255.0) as u8;
+        // Set all RGB channels to the same grayscale value
+        *pixel = image::Rgb([gray_value, gray_value, gray_value]);
+    }
+    
+    rgb_image
 }
 
 pub use loader::ImageData;
