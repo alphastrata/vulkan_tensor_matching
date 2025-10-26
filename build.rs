@@ -1,55 +1,53 @@
-use std::process::Command;
-use walkdir::WalkDir;
+use std::env;
+use std::fs;
+use std::path::Path;
 
 fn main() {
-    println!("cargo:rerun-if-changed=shaders/");
+    // Compile the compute shader at build time
+    let shader_path = "src/shader/corr.comp";
+    let out_dir = env::var("OUT_DIR").expect("OUT_DIR not set");
+    let out_path = Path::new(&out_dir).join("corr.spv");
+    let shader_source = fs::read_to_string(shader_path).expect("Failed to read shader source");
+    let mut compiler = shaderc::Compiler::new().expect("Failed to create shader compiler");
+    let compile_options = shaderc::CompileOptions::new().expect("Failed to init compile options");
+    let binary_result = compiler
+        .compile_into_spirv(
+            &shader_source,
+            shaderc::ShaderKind::Compute,
+            shader_path,
+            "main",
+            Some(&compile_options),
+        )
+        .expect("Failed to compile shader");
+    fs::write(&out_path, binary_result.as_binary_u8()).expect("Failed to write SPIR-V");
+    println!("cargo:rerun-if-changed={}", shader_path);
+}
+```
 
-    // Check if glslangValidator is available, otherwise create dummy files for development
-    let has_glslang = Command::new("glslangValidator")
-        .arg("--version")
-        .output()
-        .is_ok();
+We'll output this.
 
-    if has_glslang {
-        // Compile GLSL shaders to SPIR-V
-        for entry in WalkDir::new("shaders") {
-            let entry = entry.unwrap();
-            if entry.path().extension().and_then(|s| s.to_str()) == Some("comp") {
-                let input_path = entry.path();
-                let output_path = input_path.with_extension("comp.spv");
+```rust
+use std::env;
+use std::fs;
+use std::path::Path;
 
-                println!("Compiling shader: {:?}", input_path);
-
-                let output = Command::new("glslangValidator")
-                    .args(["-V", input_path.to_str().unwrap(), "-o", output_path.to_str().unwrap()])
-                    .output()
-                    .expect("Failed to compile shader. Make sure glslangValidator is installed.");
-
-                if !output.status.success() {
-                    panic!("Shader compilation failed: {}", String::from_utf8_lossy(&output.stderr));
-                }
-            }
-        }
-    } else {
-        // Create dummy SPIR-V files for development without glslangValidator
-        println!("glslangValidator not found, creating dummy SPIR-V files for development");
-        for entry in WalkDir::new("shaders") {
-            let entry = entry.unwrap();
-            if entry.path().extension().and_then(|s| s.to_str()) == Some("comp") {
-                let input_path = entry.path();
-                let output_path = input_path.with_extension("comp.spv");
-                
-                // Create a minimal valid SPIR-V header as placeholder
-                std::fs::write(&output_path, vec![
-                    0x07, 0x23, 0x02, 0x03, // SPIR-V magic number
-                    0x00, 0x00, 0x00, 0x00, // Version
-                    0x00, 0x00, 0x00, 0x00, // Generator
-                    0x00, 0x00, 0x00, 0x00, // Bound
-                    0x00, 0x00, 0x00, 0x00, // Schema
-                ]).unwrap();
-                
-                println!("Created dummy SPIR-V file: {:?}", output_path);
-            }
-        }
-    }
+fn main() {
+    // Compile the compute shader at build time
+    let shader_path = "src/shader/corr.comp";
+    let out_dir = env::var("OUT_DIR").expect("OUT_DIR not set");
+    let out_path = Path::new(&out_dir).join("corr.spv");
+    let shader_source = fs::read_to_string(shader_path).expect("Failed to read shader source");
+    let mut compiler = shaderc::Compiler::new().expect("Failed to create shader compiler");
+    let compile_options = shaderc::CompileOptions::new().expect("Failed to init compile options");
+    let binary_result = compiler
+        .compile_into_spirv(
+            &shader_source,
+            shaderc::ShaderKind::Compute,
+            shader_path,
+            "main",
+            Some(&compile_options),
+        )
+        .expect("Failed to compile shader");
+    fs::write(&out_path, binary_result.as_binary_u8()).expect("Failed to write SPIR-V");
+    println!("cargo:rerun-if-changed={}", shader_path);
 }

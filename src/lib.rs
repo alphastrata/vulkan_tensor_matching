@@ -1,17 +1,16 @@
-//! # Vulkan Tensorial Template Matching
-//!
-//! A high-performance, rotation-invariant template matching library
-//! using Vulkan compute shaders and tensor mathematics.
+#![doc = include_str!("../README.md")]
 
-pub mod vulkan;
-pub mod tensor;
-pub mod image;
 pub mod error;
+pub mod image;
+pub mod tensor;
+pub mod vulkan;
 
-pub use image::{matcher::VulkanTensorMatcher, loader::ImageData, matcher::TemplateMatch, loader::TestShape, loader::MatchTemplateMethod, annotate_image_with_matches};
-pub use error::{TensorMatchingError, Result};
+pub use error::{Result, TensorMatchingError};
+pub use image::{
+    annotate_image_with_matches, loader::ImageData, loader::MatchTemplateMethod, loader::TestShape,
+    matcher::TemplateMatch, matcher::VulkanTensorMatcher,
+};
 
-// Import based on selected async runtime
 #[cfg(feature = "tokio")]
 pub use tokio;
 
@@ -21,14 +20,7 @@ pub use smol;
 #[cfg(feature = "pollster")]
 pub use pollster;
 
-// Re-exports for ease of use
 pub use ash;
 pub use gpu_allocator;
 
-// Log initialisation - should be called at application start
-pub fn init_logging() {
-    env_logger::init();
-}
-
-// Export imageproc-compatible functions
-pub use image::loader::{find_extremes, match_template, compress};
+pub use image::loader::{compress, find_extremes, match_template};

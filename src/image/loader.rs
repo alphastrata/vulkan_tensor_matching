@@ -1,5 +1,5 @@
-use image::{DynamicImage, GenericImageView, ImageBuffer};
 use crate::error::Result;
+use image::{DynamicImage, GenericImageView, ImageBuffer};
 use std::path::Path;
 
 #[derive(Debug, Clone, Copy)]
@@ -42,37 +42,54 @@ impl ImageData {
 
         match img {
             DynamicImage::ImageRgb8(img) => {
-                let data = img.pixels()
+                let data = img
+                    .pixels()
                     .flat_map(|pixel| {
                         // Convert to grayscale and normalise to [0,1]
-                        let gray = (0.299 * pixel[0] as f32 +
-                                   0.587 * pixel[1] as f32 +
-                                   0.114 * pixel[2] as f32) / 255.0;
+                        let gray = (0.299 * pixel[0] as f32
+                            + 0.587 * pixel[1] as f32
+                            + 0.114 * pixel[2] as f32)
+                            / 255.0;
                         std::iter::once(gray)
                     })
                     .collect();
 
-                Ok(Self { data, width, height, channels: 1 })
+                Ok(Self {
+                    data,
+                    width,
+                    height,
+                    channels: 1,
+                })
             }
             DynamicImage::ImageRgba8(img) => {
-                let data = img.pixels()
+                let data = img
+                    .pixels()
                     .flat_map(|pixel| {
                         // Convert RGBA to grayscale, ignore alpha
-                        let gray = (0.299 * pixel[0] as f32 +
-                                   0.587 * pixel[1] as f32 +
-                                   0.114 * pixel[2] as f32) / 255.0;
+                        let gray = (0.299 * pixel[0] as f32
+                            + 0.587 * pixel[1] as f32
+                            + 0.114 * pixel[2] as f32)
+                            / 255.0;
                         std::iter::once(gray)
                     })
                     .collect();
 
-                Ok(Self { data, width, height, channels: 1 })
+                Ok(Self {
+                    data,
+                    width,
+                    height,
+                    channels: 1,
+                })
             }
             DynamicImage::ImageLuma8(img) => {
-                let data = img.pixels()
-                    .map(|pixel| pixel[0] as f32 / 255.0)
-                    .collect();
+                let data = img.pixels().map(|pixel| pixel[0] as f32 / 255.0).collect();
 
-                Ok(Self { data, width, height, channels: 1 })
+                Ok(Self {
+                    data,
+                    width,
+                    height,
+                    channels: 1,
+                })
             }
             _ => {
                 // Convert any other format to RGB8 first
@@ -125,8 +142,9 @@ impl ImageData {
                         let dx = (x as i32 - centre as i32).unsigned_abs();
                         let dy = (y as i32 - centre as i32).unsigned_abs();
 
-                        if (dx <= arm_length && dy <= thickness) ||
-                           (dy <= arm_length && dx <= thickness) {
+                        if (dx <= arm_length && dy <= thickness)
+                            || (dy <= arm_length && dx <= thickness)
+                        {
                             data[(y * size + x) as usize] = 1.0;
                         }
                     }
@@ -239,7 +257,7 @@ impl ImageData {
         img_buffer.save(path)?;
         Ok(())
     }
-    
+
     /// Finds the largest and smallest values in an image and their locations.
     /// If there are multiple such values then the lexicographically smallest is returned.
     pub fn find_extremes(&self) -> ((f32, (u32, u32)), (f32, (u32, u32))) {
@@ -247,35 +265,39 @@ impl ImageData {
         let mut min_val = f32::INFINITY;
         let mut max_pos = (0u32, 0u32);
         let mut min_pos = (0u32, 0u32);
-        
+
         for (i, &value) in self.data.iter().enumerate() {
             let y = (i as u32) / self.width;
             let x = (i as u32) % self.width;
-            
-            if value > max_val || (value == max_val && (y < max_pos.0 || (y == max_pos.0 && x < max_pos.1))) {
+
+            if value > max_val
+                || (value == max_val && (y < max_pos.0 || (y == max_pos.0 && x < max_pos.1)))
+            {
                 max_val = value;
                 max_pos = (x, y);
             }
-            
-            if value < min_val || (value == min_val && (y < min_pos.0 || (y == min_pos.0 && x < min_pos.1))) {
+
+            if value < min_val
+                || (value == min_val && (y < min_pos.0 || (y == min_pos.0 && x < min_pos.1)))
+            {
                 min_val = value;
                 min_pos = (x, y);
             }
         }
-        
+
         ((max_val, max_pos), (min_val, min_pos))
     }
-    
+
     /// Slides a template over an image and scores the match at each point using the requested method.
     pub fn match_template(&self, template: &ImageData, method: MatchTemplateMethod) -> ImageData {
         if template.width > self.width || template.height > self.height {
             panic!("Template dimensions must be less than or equal to image dimensions");
         }
-        
+
         let out_width = self.width - template.width + 1;
         let out_height = self.height - template.height + 1;
         let mut result_data = vec![0.0f32; (out_width * out_height) as usize];
-        
+
         for ty in 0..out_height {
             for tx in 0..out_width {
                 let score = self.score_at(tx, ty, template, method);
@@ -283,7 +305,7 @@ impl ImageData {
                 result_data[idx] = score;
             }
         }
-        
+
         ImageData {
             data: result_data,
             width: out_width,
@@ -291,7 +313,7 @@ impl ImageData {
             channels: 1,
         }
     }
-    
+
     /// Helper function to calculate score at a specific position
     fn score_at(&self, x: u32, y: u32, template: &ImageData, method: MatchTemplateMethod) -> f32 {
         match method {
@@ -301,73 +323,73 @@ impl ImageData {
                     for tx in 0..template.width {
                         let img_idx = ((y + ty) * self.width + (x + tx)) as usize;
                         let templ_idx = (ty * template.width + tx) as usize;
-                        
+
                         let diff = self.data[img_idx] - template.data[templ_idx];
                         score += diff * diff;
                     }
                 }
                 score
-            },
+            }
             MatchTemplateMethod::SumOfSquaredErrorsNormalised => {
                 let mut score = 0.0f32;
                 let mut img_sum = 0.0f32;
                 let mut templ_sum = 0.0f32;
-                
+
                 for ty in 0..template.height {
                     for tx in 0..template.width {
                         let img_idx = ((y + ty) * self.width + (x + tx)) as usize;
                         let templ_idx = (ty * template.width + tx) as usize;
-                        
+
                         img_sum += self.data[img_idx];
                         templ_sum += template.data[templ_idx];
                     }
                 }
-                
+
                 let img_mean = img_sum / (template.width * template.height) as f32;
                 let templ_mean = templ_sum / (template.width * template.height) as f32;
-                
+
                 for ty in 0..template.height {
                     for tx in 0..template.width {
                         let img_idx = ((y + ty) * self.width + (x + tx)) as usize;
                         let templ_idx = (ty * template.width + tx) as usize;
-                        
+
                         let img_diff = self.data[img_idx] - img_mean;
                         let templ_diff = template.data[templ_idx] - templ_mean;
                         let diff = img_diff - templ_diff;
                         score += diff * diff;
                     }
                 }
-                
+
                 // Normalise to 0-1 range
                 score / ((template.width * template.height) as f32)
-            },
+            }
             MatchTemplateMethod::CrossCorrelation => {
                 let mut score = 0.0f32;
                 for ty in 0..template.height {
                     for tx in 0..template.width {
                         let img_idx = ((y + ty) * self.width + (x + tx)) as usize;
                         let templ_idx = (ty * template.width + tx) as usize;
-                        
+
                         score += self.data[img_idx] * template.data[templ_idx];
                     }
                 }
                 score
-            },
+            }
             MatchTemplateMethod::CrossCorrelationNormalised => {
                 let mut img_sum = 0.0f32;
                 let mut templ_sum = 0.0f32;
                 let mut img_sum_sq = 0.0f32;
                 let mut templ_sum_sq = 0.0f32;
                 let mut prod_sum = 0.0f32;
-                
+
                 for ty in 0..template.height {
                     for tx in 0..template.width {
                         let img_idx = ((y + ty) * self.width + (x + tx)) as usize;
                         let templ_idx = (ty * template.width + tx) as usize;
-                        
+
                         let img_val = self.data[img_idx];
                         let templ_val = template.data[templ_idx];
-                        
+
                         img_sum += img_val;
                         templ_sum += templ_val;
                         img_sum_sq += img_val * img_val;
@@ -375,17 +397,17 @@ impl ImageData {
                         prod_sum += img_val * templ_val;
                     }
                 }
-                
+
                 let n = (template.width * template.height) as f32;
                 let img_mean = img_sum / n;
                 let templ_mean = templ_sum / n;
-                
+
                 let img_var = img_sum_sq / n - img_mean * img_mean;
                 let templ_var = templ_sum_sq / n - templ_mean * templ_mean;
-                
+
                 let numerator = prod_sum / n - img_mean * templ_mean;
                 let denominator = (img_var * templ_var).sqrt();
-                
+
                 if denominator > 1e-6 {
                     numerator / denominator
                 } else {
@@ -394,27 +416,27 @@ impl ImageData {
             }
         }
     }
-    
+
     /// Compresses the image by reducing its size, averaging pixels in blocks
     pub fn compress(&self, factor: u32) -> ImageData {
         if factor == 1 {
             return self.clone();
         }
-        
+
         let new_width = self.width / factor;
         let new_height = self.height / factor;
         let mut compressed_data = vec![0.0f32; (new_width * new_height) as usize];
-        
+
         for ny in 0..new_height {
             for nx in 0..new_width {
                 let mut sum = 0.0f32;
                 let mut count = 0u32;
-                
+
                 for fy in 0..factor {
                     for fx in 0..factor {
                         let orig_x = nx * factor + fx;
                         let orig_y = ny * factor + fy;
-                        
+
                         if orig_x < self.width && orig_y < self.height {
                             let orig_idx = (orig_y * self.width + orig_x) as usize;
                             sum += self.data[orig_idx];
@@ -422,13 +444,13 @@ impl ImageData {
                         }
                     }
                 }
-                
+
                 let avg = if count > 0 { sum / count as f32 } else { 0.0 };
                 let new_idx = (ny * new_width + nx) as usize;
                 compressed_data[new_idx] = avg;
             }
         }
-        
+
         ImageData {
             data: compressed_data,
             width: new_width,
@@ -443,7 +465,11 @@ pub fn find_extremes(image: &ImageData) -> ((f32, (u32, u32)), (f32, (u32, u32))
     image.find_extremes()
 }
 
-pub fn match_template(image: &ImageData, template: &ImageData, method: MatchTemplateMethod) -> ImageData {
+pub fn match_template(
+    image: &ImageData,
+    template: &ImageData,
+    method: MatchTemplateMethod,
+) -> ImageData {
     image.match_template(template, method)
 }
 
