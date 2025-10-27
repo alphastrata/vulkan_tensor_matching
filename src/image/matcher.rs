@@ -184,7 +184,7 @@ impl VulkanTensorMatcher {
         
         // Check for invalid dimensions
         if out_width == 0 || out_height == 0 {
-            return Err(TensorMatchingError::VulkanError(ash::vk::Result::ERROR_INITIALISATION_FAILED));
+            return Err(TensorMatchingError::VulkanError(ash::vk::Result::ERROR_INITIALIZATION_FAILED));
         }
         
         // Check for extremely small dimensions that might indicate an issue
@@ -382,8 +382,7 @@ impl VulkanTensorMatcher {
 
         // ---------- Convert correlations to matches ----------
         let mut matches: Vec<(u32, u32, f32)> = Vec::new();
-        for idx in 0..correlations.len() {
-            let corr = correlations[idx];
+        for (idx, &corr) in correlations.iter().enumerate() {
             if corr >= correlation_threshold {
                 let y = (idx as u32) / out_width;
                 let x = (idx as u32) % out_width;
