@@ -65,7 +65,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         output_path,
         matches.len(),
         elapsed_time,
-        "Tensorial Template Matching (Full Implementation)"
+        "Tensorial Template Matching (Full Implementation)",
+        None  // Use default config
     )?;
     
     Ok(())

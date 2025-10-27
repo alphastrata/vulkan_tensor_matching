@@ -4,7 +4,6 @@ use std::path::Path;
 
 /// Build script for Vulkan Tensor Matching Library
 /// Implements the compilation pipeline for tensorial template matching shaders
-
 fn compile_shader(compiler: &shaderc::Compiler, shader_path: &str, output_name: &str) {
     let out_dir = env::var("OUT_DIR").expect("OUT_DIR not set");
     let out_path = Path::new(&out_dir).join(output_name);
