@@ -14,11 +14,11 @@ pub enum MatchTemplateMethod {
     /// Sum of the squares of the difference between image and template pixel intensities. Smaller values indicate a better match.
     SumOfSquaredErrors,
     /// Sum of the squares of the difference between image and template pixel intensities, normalised to a 0-1 range.
-    SumOfSquaredErrorsNormalised,
+    SumOfSquaredErrorsNormalized,
     /// Cross-correlation of the template and image.
     CrossCorrelation,
     /// Cross-correlation of the template and image, normalised to a 0-1 range.
-    CrossCorrelationNormalised,
+    CrossCorrelationNormalized,
 }
 
 /// Represents an extreme value (min/max) and its location (value, (x, y))
@@ -331,7 +331,7 @@ impl ImageData {
                 }
                 score
             }
-            MatchTemplateMethod::SumOfSquaredErrorsNormalised => {
+            MatchTemplateMethod::SumOfSquaredErrorsNormalized => {
                 let mut score = 0.0f32;
                 let mut img_sum = 0.0f32;
                 let mut templ_sum = 0.0f32;
@@ -376,7 +376,7 @@ impl ImageData {
                 }
                 score
             }
-            MatchTemplateMethod::CrossCorrelationNormalised => {
+            MatchTemplateMethod::CrossCorrelationNormalized => {
                 let mut img_sum = 0.0f32;
                 let mut templ_sum = 0.0f32;
                 let mut img_sum_sq = 0.0f32;

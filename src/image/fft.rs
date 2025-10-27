@@ -133,10 +133,6 @@ pub fn fft_2d_real(
             let col_end = col_start + height;
             fft_height.process(&mut transposed[col_start..col_end]);
         });
-        let col_start = col * height;
-        let col_end = col_start + height;
-        fft_height.process(&mut transposed[col_start..col_end]);
-    }
 
     // Transpose back
     let mut result = vec![Complex::new(0.0, 0.0); width * height];

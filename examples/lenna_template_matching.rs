@@ -94,7 +94,7 @@ fn traditional_template_matching(
         let correlation_map = match_template(
             &target_img,
             &rotated_template,
-            MatchTemplateMethod::SumOfSquaredErrorsNormalised
+            MatchTemplateMethod::SumOfSquaredErrorsNormalized
         );
 
         // Find local maxima above threshold

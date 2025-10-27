@@ -24,6 +24,7 @@ use vulkan_tensor_matching::{ImageData, image_data_to_rgb_image};
 use vulkan_tensor_matching::image::tensor_matcher::VulkanTensorMatcher;
 use vulkan_tensor_matching::image::{annotate_image_with_tensor_matches, save_debug_output};
 use image::RgbImage;
+use std::time::Instant;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Load the target image (lenna.png) and template (test1.png)
