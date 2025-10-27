@@ -17,18 +17,6 @@ path = "examples/lenna_vulkan_matching.rs"
 name = "tensorial_template_matching"
 path = "examples/tensorial_template_matching.rs"
 
-[[example]]
-name = "benchmark_comparison"
-path = "examples/benchmark_comparison.rs"
-
-[[example]]
-name = "block_processing_example"
-path = "examples/block_processing_example.rs"
-
-[[example]]
-name = "buffer_pooling_example"
-path = "examples/buffer_pooling_example.rs"
-
 [[bench]]
 name = "cpu_template_matching"
 harness = false

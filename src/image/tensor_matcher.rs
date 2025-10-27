@@ -333,8 +333,8 @@ impl VulkanTensorMatcher {
             );
 
             // Dispatch compute shader
-            let group_count_x = (template_image.width + 15) / 16;
-            let group_count_y = (template_image.height + 15) / 16;
+            let group_count_x = template_image.width.div_ceil(16);
+            let group_count_y = template_image.height.div_ceil(16);
             self.device.cmd_dispatch(command_buffer, group_count_x, group_count_y, 1);
 
             // End command buffer
@@ -633,8 +633,8 @@ impl VulkanTensorMatcher {
             );
 
             // Dispatch compute shader
-            let group_count_x = (out_width + 15) / 16;
-            let group_count_y = (out_height + 15) / 16;
+            let group_count_x = out_width.div_ceil(16);
+            let group_count_y = out_height.div_ceil(16);
             self.device.cmd_dispatch(command_buffer, group_count_x, group_count_y, 1);
 
             // End command buffer
@@ -978,7 +978,7 @@ impl VulkanTensorMatcher {
     }
 
     /// Create a generic descriptor pool
-    fn create_descriptor_pool(device: &Device, descriptor_set_layout: &vk::DescriptorSetLayout) -> Result<vk::DescriptorPool> {
+    fn create_descriptor_pool(device: &Device, _descriptor_set_layout: &vk::DescriptorSetLayout) -> Result<vk::DescriptorPool> {
         let descriptor_pool_sizes = [
             vk::DescriptorPoolSize {
                 ty: vk::DescriptorType::STORAGE_BUFFER,
@@ -1060,7 +1060,7 @@ impl VulkanTensorMatcher {
         let pipelines = unsafe {
             device
                 .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info], None)
-                .map_err(|e| TensorMatchingError::PipelineCreationError(e))?
+                .map_err(TensorMatchingError::PipelineCreationError)?
         };
         
         let pipeline = pipelines[0];
@@ -1086,7 +1086,7 @@ impl VulkanTensorMatcher {
         for match_result in matches.iter_mut() {
             let mut best_correlation = match_result.correlation;
             let mut best_pos = (match_result.x, match_result.y);
-            let best_rotation = match_result.rotation_angle;
+            let _best_rotation = match_result.rotation_angle;
             
             // Search in neighborhood
             for dy in -(REFINEMENT_RADIUS as i32)..=(REFINEMENT_RADIUS as i32) {

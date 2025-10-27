@@ -51,7 +51,7 @@ pub fn generate_soft_mask(width: u32, height: u32, inner_radius: f32, outer_radi
 /// The low-pass filter h has z-transform: 1 + a(z + z⁻¹ - 2) where a = 1/5
 /// In spatial domain: [a, 1-2a, a] kernel
 fn apply_separable_filter_1d(data: &[f32], width: u32, height: u32, a: f32) -> Vec<f32> {
-    let kernel = vec![a, 1.0 - 2.0 * a, a];
+    let kernel = [a, 1.0 - 2.0 * a, a];
     let mut result = vec![0.0; data.len()];
     
     // Apply horizontally

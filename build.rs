@@ -15,7 +15,7 @@ use std::path::Path;
 fn compile_shader(compiler: &shaderc::Compiler, shader_path: &str, output_name: &str) {
     let out_dir = env::var("OUT_DIR").expect("OUT_DIR not set");
     let out_path = Path::new(&out_dir).join(output_name);
-    let shader_source = fs::read_to_string(shader_path).expect(&format!("Failed to read shader source: {}", shader_path));
+    let shader_source = fs::read_to_string(shader_path).unwrap_or_else(|_| panic!("Failed to read shader source: {}", shader_path));
     let compile_options = shaderc::CompileOptions::new().expect("Failed to init compile options");
     let binary_result = compiler
         .compile_into_spirv(
@@ -25,8 +25,8 @@ fn compile_shader(compiler: &shaderc::Compiler, shader_path: &str, output_name: 
             "main",
             Some(&compile_options),
         )
-        .expect(&format!("Failed to compile shader: {}", shader_path));
-    fs::write(&out_path, binary_result.as_binary_u8()).expect(&format!("Failed to write SPIR-V: {}", output_name));
+        .unwrap_or_else(|_| panic!("Failed to compile shader: {}", shader_path));
+    fs::write(&out_path, binary_result.as_binary_u8()).unwrap_or_else(|_| panic!("Failed to write SPIR-V: {}", output_name));
     println!("cargo:rerun-if-changed={}", shader_path);
 }
 

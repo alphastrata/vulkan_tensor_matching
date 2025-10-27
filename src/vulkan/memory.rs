@@ -80,11 +80,10 @@ impl VulkanMemoryManager {
         // Try to get a buffer from the pool
         {
             let mut pool = self.buffer_pool.lock().unwrap();
-            if let Some(buffers) = pool.get_mut(&key) {
-                if let Some(buffer) = buffers.pop() {
+            if let Some(buffers) = pool.get_mut(&key)
+                && let Some(buffer) = buffers.pop() {
                     return Ok(buffer);
                 }
-            }
         }
 
         // No buffer available in pool, create a new one
@@ -106,7 +105,7 @@ impl VulkanMemoryManager {
         };
 
         let mut pool = self.buffer_pool.lock().unwrap();
-        pool.entry(key).or_insert_with(Vec::new).push(buffer);
+        pool.entry(key).or_default().push(buffer);
         
         Ok(())
     }

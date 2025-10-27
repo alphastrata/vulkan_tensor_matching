@@ -127,7 +127,7 @@ impl VulkanTensorMatcher {
             vulkan_device
                 .device
                 .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info], None)
-                .map_err(|e| TensorMatchingError::PipelineCreationError(e))?
+                .map_err(TensorMatchingError::PipelineCreationError)?
         };
         let pipeline = pipelines[0];
         // Release the temporary shader module (pipeline keeps a reference).

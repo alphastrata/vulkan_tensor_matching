@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "ask": [
+      "Read(!/home/framebox/Documents/vulkan_tensor_matching/**)",
+      "Edit(!/home/framebox/Documents/vulkan_tensor_matching/**)"
+    ],
+    "allow": [
+      "Read(/home/framebox/Documents/vulkan_tensor_matching/**)",
+      "Edit(/home/framebox/Documents/vulkan_tensor_matching/**)"
+    ]
+  },
+  "memoryImport": {},
+  "monitoring": {}
+}
