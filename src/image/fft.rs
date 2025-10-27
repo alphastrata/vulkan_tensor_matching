@@ -215,8 +215,8 @@ fn compute_local_normalisation(
     let mask = generate_soft_mask(template_width, template_height, inner_radius, outer_radius);
 
     // For each position in the target image
-    for y in 0..height {
-        for x in 0..width {
+    (0..height).flat_map(|y| (0..width).map(move |x| (y, x)))
+        .for_each(|(y, x)| {
             // Create a local patch around this position
             let mut patch = vec![0.0; (template_width * template_height) as usize];
 
@@ -250,14 +250,13 @@ fn compute_local_normalisation(
                 mask_sum += mask[i];
             }
 
-            // Compute normalisation factor
+            // Compute normalization factor
             if mask_sum > 1e-6 {
                 let variance = (s_sq_sum - s_sum * s_sum / mask_sum) / mask_sum;
                 let std_dev = variance.sqrt().max(1e-6);
                 normalisation_factors[(y * width + x) as usize] = 1.0 / std_dev;
             }
-        }
-    }
+        });
 
     normalisation_factors
 }
@@ -305,8 +304,8 @@ pub fn compute_correlation_fourier(
 
         // For correlation, we need to pad the template FFT to match target size
         // and conjugate it for cross-correlation
-        for y in 0..target_h {
-            for x in 0..target_w {
+        (0..target_h).flat_map(|y| (0..target_w).map(move |x| (y, x)))
+            .for_each(|(y, x)| {
                 let target_idx = y * target_w + x;
 
                 // Handle padding by only computing where template overlaps
@@ -315,8 +314,7 @@ pub fn compute_correlation_fourier(
                     product[target_idx] = target_fft[target_idx] * template_fft[template_idx].conj();
                 }
                 // Zero-padding for regions outside template
-            }
-        }
+            });
 
         // Inverse FFT to get correlation result
         let correlation = ifft_2d(&product, target_w, target_h)?;
@@ -326,15 +324,14 @@ pub fn compute_correlation_fourier(
         let out_width = target_w - template_w + 1;
         let out_height = target_h - template_h + 1;
 
-        for y in 0..out_height {
-            for x in 0..out_width {
+        (0..out_height).flat_map(|y| (0..out_width).map(move |x| (y, x)))
+            .for_each(|(y, x)| {
                 let out_idx = y * out_width + x;
                 let target_idx = y * target_w + x;
-                // Apply local normalisation
+                // Apply local normalization
                 let normalised_value = correlation[target_idx] * normalisation_factors[target_idx];
                 result_tensors[out_idx].components[component_idx] = normalised_value;
-            }
-        }
+            });
     }
 
     Ok(result_tensors)
