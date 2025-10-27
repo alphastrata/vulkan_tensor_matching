@@ -13,6 +13,22 @@ path = "examples/lenna_template_matching.rs"
 name = "lenna_vulkan_matching"
 path = "examples/lenna_vulkan_matching.rs"
 
+[[example]]
+name = "tensorial_template_matching"
+path = "examples/tensorial_template_matching.rs"
+
+[[example]]
+name = "benchmark_comparison"
+path = "examples/benchmark_comparison.rs"
+
+[[example]]
+name = "block_processing_example"
+path = "examples/block_processing_example.rs"
+
+[[example]]
+name = "buffer_pooling_example"
+path = "examples/buffer_pooling_example.rs"
+
 [[bench]]
 name = "cpu_template_matching"
 harness = false
@@ -41,6 +57,7 @@ log = "0.4"
 env_logger = "0.11"
 imageproc = "0.25"
 ab_glyph = "0.2.22"
+rustfft = "6.1"
 
 # Async options;
 pollster = { version = "0.4", default-features = false, optional = true }

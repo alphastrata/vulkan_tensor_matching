@@ -1,5 +1,7 @@
 pub mod loader;
 pub mod matcher;
+pub mod tensor_matcher;
+pub mod fft;
 
 use ab_glyph::{FontRef, PxScale};
 use image::{Rgb, RgbImage};
@@ -81,6 +83,64 @@ pub fn annotate_image_with_matches(
     Ok(())
 }
 
+/// Annotate an image with bounding boxes for tensor matches
+pub fn annotate_image_with_tensor_matches(
+    image: &mut RgbImage,
+    matches: &[TensorTemplateMatch],
+    template_width: u32,
+    template_height: u32,
+) -> crate::error::Result<()> {
+    // Load the font for text rendering
+    const FONT_DATA: &[u8] = include_bytes!("../DejaVuSans.ttf");
+    let font = FontRef::try_from_slice(FONT_DATA)
+        .map_err(|_| crate::error::TensorMatchingError::Other("Failed to load font".to_string()))?;
+    let scale = PxScale::from(16.0);
+    
+    for (index, m) in matches.iter().enumerate() {
+        // Determine the colour based on correlation
+        let colour = if m.correlation > 0.9 {
+            DebugColors::STRONG
+        } else if m.correlation > 0.8 {
+            DebugColors::GOOD
+        } else if m.correlation > 0.7 {
+            DebugColors::FAIR
+        } else {
+            DebugColors::WEAK
+        };
+        
+        // Calculate the bounding box
+        let half_width = template_width / 2;
+        let half_height = template_height / 2;
+        let x1 = (m.x.saturating_sub(half_width)) as i32;
+        let y1 = (m.y.saturating_sub(half_height)) as i32;
+        let x2 = (m.x + half_width) as i32;
+        let y2 = (m.y + half_height) as i32;
+        
+        // Draw the bounding box
+        let rect = Rect::at(x1, y1).of_size((x2 - x1) as u32, (y2 - y1) as u32);
+        draw_hollow_rect_mut(image, rect, colour);
+        
+        // Create text label with match information including rotation
+        let text = format!("T{}: {:.2} @ {:.1}°", index + 1, m.correlation, m.rotation_angle.to_degrees());
+        
+        // Draw the text label above the bounding box
+        draw_text_mut(
+            image,
+            DebugColors::TEXT,
+            x1,
+            y1 - 20, // Position text above the box
+            scale,
+            &font,
+            &text,
+        );
+        
+        log::debug!("Tensor match annotation: ({}, {}) correlation: {:.3}, rotation: {:.1}°", 
+                   m.x, m.y, m.correlation, m.rotation_angle.to_degrees());
+    }
+    
+    Ok(())
+}
+
 /// Convert ImageData to RgbImage for visualization
 pub fn image_data_to_rgb_image(image_data: &ImageData) -> RgbImage {
     // Create a new RGB image with the same dimensions
@@ -99,3 +159,4 @@ pub fn image_data_to_rgb_image(image_data: &ImageData) -> RgbImage {
 
 pub use loader::ImageData;
 pub use matcher::VulkanTensorMatcher;  // Don't re-export TemplateMatch to avoid duplication
+pub use tensor_matcher::TensorTemplateMatch;

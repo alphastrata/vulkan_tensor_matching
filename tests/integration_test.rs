@@ -1,5 +1,7 @@
 use vulkan_tensor_matching::{ImageData};
 
+mod test_common;
+
 #[test]
 fn test_basic_template_matching() {
     // Create a simple test image and template

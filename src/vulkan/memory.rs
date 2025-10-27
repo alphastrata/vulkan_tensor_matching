@@ -3,6 +3,15 @@ use gpu_allocator::vulkan::{Allocator, AllocatorCreateDesc, Allocation, Allocati
 use gpu_allocator::{AllocationSizes, MemoryLocation};
 use crate::error::{Result, TensorMatchingError};
 use std::sync::{Arc, Mutex};
+use std::collections::HashMap;
+
+/// Key for identifying buffer pools by size and usage
+#[derive(Debug, Clone, Hash, PartialEq, Eq)]
+struct BufferPoolKey {
+    size: u64,
+    usage: vk::BufferUsageFlags,
+    memory_location: MemoryLocation,
+}
 
 pub struct VulkanBuffer {
     pub buffer: vk::Buffer,
@@ -15,6 +24,8 @@ pub struct VulkanBuffer {
 pub struct VulkanMemoryManager {
     device: Device,
     allocator: Arc<Mutex<Allocator>>,
+    /// Pool of reusable buffers keyed by size, usage, and memory location
+    buffer_pool: Arc<Mutex<HashMap<BufferPoolKey, Vec<VulkanBuffer>>>>,
 }
 
 impl std::fmt::Debug for VulkanMemoryManager {
@@ -48,7 +59,75 @@ impl VulkanMemoryManager {
         Ok(Self {
             device,
             allocator: Arc::new(Mutex::new(allocator)),
+            buffer_pool: Arc::new(Mutex::new(HashMap::new())),
         })
+    }
+
+    /// Get a buffer from the pool or create a new one if none available
+    pub fn get_or_create_buffer(
+        &self,
+        size: u64,
+        usage: vk::BufferUsageFlags,
+        memory_location: MemoryLocation,
+        name: &str,
+    ) -> Result<VulkanBuffer> {
+        let key = BufferPoolKey {
+            size,
+            usage,
+            memory_location,
+        };
+
+        // Try to get a buffer from the pool
+        {
+            let mut pool = self.buffer_pool.lock().unwrap();
+            if let Some(buffers) = pool.get_mut(&key) {
+                if let Some(buffer) = buffers.pop() {
+                    return Ok(buffer);
+                }
+            }
+        }
+
+        // No buffer available in pool, create a new one
+        self.create_tensor_buffer(size, usage, memory_location, name)
+    }
+
+    /// Return a buffer to the pool for reuse
+    pub fn return_buffer_to_pool(&self, buffer: VulkanBuffer) -> Result<()> {
+        let key = BufferPoolKey {
+            size: buffer.size,
+            usage: buffer.usage,
+            memory_location: match buffer.allocation.as_ref() {
+                Some(_allocation) => {
+                    // This is a simplification - in reality we'd need to track this separately
+                    MemoryLocation::GpuOnly // Default assumption
+                }
+                None => MemoryLocation::Unknown,
+            },
+        };
+
+        let mut pool = self.buffer_pool.lock().unwrap();
+        pool.entry(key).or_insert_with(Vec::new).push(buffer);
+        
+        Ok(())
+    }
+
+    /// Clear all buffers from the pool (destroys them)
+    pub fn clear_buffer_pool(&self) -> Result<()> {
+        let mut pool = self.buffer_pool.lock().unwrap();
+        for (_, buffers) in pool.drain() {
+            for buffer in buffers {
+                self.destroy_buffer(buffer)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Get statistics about buffer pool usage
+    pub fn get_pool_statistics(&self) -> (usize, usize) {
+        let pool = self.buffer_pool.lock().unwrap();
+        let total_buffers: usize = pool.values().map(|v| v.len()).sum();
+        let pool_types = pool.len();
+        (total_buffers, pool_types)
     }
 
     /// Create a buffer optimised for tensor operations
@@ -172,10 +251,21 @@ impl VulkanMemoryManager {
         }
         Ok(())
     }
+
+    /// Destroy buffer or return it to pool for reuse
+    pub fn destroy_or_pool_buffer(&self, buffer: VulkanBuffer) -> Result<()> {
+        // For now, we'll just destroy the buffer
+        // In a more sophisticated implementation, we might return it to a pool
+        self.destroy_buffer(buffer)
+    }
 }
 
 impl Drop for VulkanMemoryManager {
     fn drop(&mut self) {
+        // Clear buffer pool on shutdown
+        if let Err(e) = self.clear_buffer_pool() {
+            eprintln!("Warning: Failed to clear buffer pool: {:?}", e);
+        }
         // The gpu_allocator handles cleanup automatically when dropped
         // We just need to make sure all buffers are destroyed before this point
     }
