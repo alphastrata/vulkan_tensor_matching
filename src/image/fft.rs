@@ -16,17 +16,17 @@ pub const REFINEMENT_RADIUS: u32 = 3;    // rs = 3 voxels from Section 3.3
 
 /// Generate a soft mask with cosine tapering between inner and outer radii
 /// 
-/// Creates a circular mask that equals 1 within a certain radius around the center
+/// Creates a circular mask that equals 1 within a certain radius around the centre
 /// and 0 outside a slightly larger radius, with smooth interpolation between.
 pub fn generate_soft_mask(width: u32, height: u32, inner_radius: f32, outer_radius: f32) -> Vec<f32> {
     let mut mask = vec![0.0; (width * height) as usize];
-    let center_x = width as f32 / 2.0;
-    let center_y = height as f32 / 2.0;
+    let centre_x = width as f32 / 2.0;
+    let centre_y = height as f32 / 2.0;
     
     for y in 0..height {
         for x in 0..width {
-            let dx = x as f32 - center_x;
-            let dy = y as f32 - center_y;
+            let dx = x as f32 - centre_x;
+            let dy = y as f32 - centre_y;
             let dist = (dx * dx + dy * dy).sqrt();
             
             let value = if dist <= inner_radius {
@@ -181,19 +181,19 @@ pub fn ifft_2d(
         ifft_height.process(&mut transposed[col_start..col_end]);
     }
     
-    // Transpose back and normalize
+    // Transpose back and normalise
     let mut result = vec![0.0; width * height];
-    let normalization = (width * height) as f32;
+    let normalisation = (width * height) as f32;
     for y in 0..height {
         for x in 0..width {
-            result[y * width + x] = transposed[x * height + y].re / normalization;
+            result[y * width + x] = transposed[x * height + y].re / normalisation;
         }
     }
     
     Ok(result)
 }
 
-/// Compute local normalization factor w(x) as defined in Equation 2 of the paper
+/// Compute local normalisation factor w(x) as defined in Equation 2 of the paper
 /// 
 /// w(x) = 1 / sqrt(<S(τx(f))², 1> - <S(τx(f)), 1>² / M)
 /// 
@@ -201,14 +201,14 @@ pub fn ifft_2d(
 /// - S is the operator combining low-pass filter and mask
 /// - τx(f) is the target image translated by x
 /// - M is the sum of mask values
-fn compute_local_normalization(
+fn compute_local_normalisation(
     target: &[f32],
     width: u32,
     height: u32,
     template_width: u32,
     template_height: u32,
 ) -> Vec<f32> {
-    let mut normalization_factors = vec![1.0; (width * height) as usize];
+    let mut normalisation_factors = vec![1.0; (width * height) as usize];
     let template_radius = ((template_width.min(template_height) as f32) / 2.0).max(1.0);
     let inner_radius = template_radius * MASK_INNER_RATIO;
     let outer_radius = template_radius * MASK_OUTER_RATIO;
@@ -250,16 +250,16 @@ fn compute_local_normalization(
                 mask_sum += mask[i];
             }
             
-            // Compute normalization factor
+            // Compute normalisation factor
             if mask_sum > 1e-6 {
                 let variance = (s_sq_sum - s_sum * s_sum / mask_sum) / mask_sum;
                 let std_dev = variance.sqrt().max(1e-6);
-                normalization_factors[(y * width + x) as usize] = 1.0 / std_dev;
+                normalisation_factors[(y * width + x) as usize] = 1.0 / std_dev;
             }
         }
     }
     
-    normalization_factors
+    normalisation_factors
 }
 
 /// Compute correlation in Fourier domain
@@ -279,8 +279,8 @@ pub fn compute_correlation_fourier(
     let template_w = template_width as usize;
     let template_h = template_height as usize;
     
-    // Compute local normalization factors
-    let normalization_factors = compute_local_normalization(
+    // Compute local normalisation factors
+    let normalisation_factors = compute_local_normalisation(
         target, target_width, target_height, template_width, template_height
     );
     
@@ -330,9 +330,9 @@ pub fn compute_correlation_fourier(
             for x in 0..out_width {
                 let out_idx = y * out_width + x;
                 let target_idx = y * target_w + x;
-                // Apply local normalization
-                let normalized_value = correlation[target_idx] * normalization_factors[target_idx];
-                result_tensors[out_idx].components[component_idx] = normalized_value;
+                // Apply local normalisation
+                let normalised_value = correlation[target_idx] * normalisation_factors[target_idx];
+                result_tensors[out_idx].components[component_idx] = normalised_value;
             }
         }
     }

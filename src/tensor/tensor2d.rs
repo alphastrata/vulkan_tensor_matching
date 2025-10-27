@@ -111,7 +111,7 @@ pub struct TensorField2D {
 }
 
 impl TensorField2D {
-    /// Create tensor field from image data with proper normalization as per the paper
+    /// Create tensor field from image data with proper normalisation as per the paper
     /// 
     /// Implements Equation 4 from the paper:
     /// t' = m(S(t) - μ) / sqrt(<S(t)², 1> - <S(t), 1>² / M)
@@ -132,18 +132,18 @@ impl TensorField2D {
         let sum_masked: f32 = s_t.iter().zip(mask.iter()).map(|(s, m)| s * m).sum();
         let mu = if m > 1e-6 { sum_masked / m } else { 0.0 };
         
-        // Compute normalization factor
+        // Compute normalisation factor
         let sum_sq: f32 = s_t.iter().map(|x| x * x).sum();
         let sum_masked_sq: f32 = s_t.iter().zip(mask.iter()).map(|(s, m)| s * m).sum();
         let variance = (sum_sq - sum_masked_sq * sum_masked_sq / m.max(1e-6)).max(0.0);
         let norm = variance.sqrt().max(1e-6);
         
-        // Normalize template
-        let normalized_template: Vec<f32> = s_t.iter().zip(mask.iter())
+        // Normalise template
+        let normalised_template: Vec<f32> = s_t.iter().zip(mask.iter())
             .map(|(s, m)| m * (s - mu) / norm)
             .collect();
         
-        // Generate tensor field from normalized template
+        // Generate tensor field from normalised template
         let mut tensors = vec![VulkanTensor2D::zero(); (width * height) as usize];
         let angle_step = 2.0 * PI / num_angles as f32;
         let mut total_intensity = 0.0;
@@ -152,7 +152,7 @@ impl TensorField2D {
         for y in 0..height {
             for x in 0..width {
                 let pixel_idx = (y * width + x) as usize;
-                let base_intensity = normalized_template[pixel_idx];
+                let base_intensity = normalised_template[pixel_idx];
                 total_intensity += base_intensity;
 
                 let mut accumulated_tensor = VulkanTensor2D::zero();
@@ -164,7 +164,7 @@ impl TensorField2D {
                     // Get intensity at this position for this rotation
                     // In practice, this would involve proper interpolation
                     let rotated_intensity = Self::get_rotated_intensity(
-                        &normalized_template, width, height, x, y, angle
+                        &normalised_template, width, height, x, y, angle
                     );
 
                     // Create tensor for this rotation

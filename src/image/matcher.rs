@@ -184,7 +184,7 @@ impl VulkanTensorMatcher {
         
         // Check for invalid dimensions
         if out_width == 0 || out_height == 0 {
-            return Err(TensorMatchingError::VulkanError(ash::vk::Result::ERROR_INITIALIZATION_FAILED));
+            return Err(TensorMatchingError::VulkanError(ash::vk::Result::ERROR_INITIALISATION_FAILED));
         }
         
         // Check for extremely small dimensions that might indicate an issue

@@ -5,7 +5,7 @@
 // Martinez-Sanchez et al., arXiv:2408.02398v1 [cs.CV], p. 6
 //
 // Computes the tensorial field Cn(x) = w(x)(f ⋆ T(t))(x)
-// where w(x) is the normalization factor and T(t) is the tensorial template
+// where w(x) is the normalisation factor and T(t) is the tensorial template
 
 // Tensorial correlation computation based on Algorithm 2 from the paper
 // Computes the tensorial field Cn(x) = w(x)(f ⋆ T(t))(x)
@@ -49,8 +49,8 @@ layout(set = 0, binding = 5) uniform CorrelationParams {
 
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
-// Function to compute local normalization factor w(x)
-float computeNormalizationFactor(uint x, uint y) {
+// Function to compute local normalisation factor w(x)
+float computeNormalisationFactor(uint x, uint y) {
     float sum = 0.0;
     float sum_sq = 0.0;
     uint count = 0;
@@ -84,14 +84,14 @@ float computeNormalizationFactor(uint x, uint y) {
 
 // Function to compute tensorial correlation using Fourier domain (simplified)
 void computeTensorialCorrelation(uint result_x, uint result_y, out VulkanTensor2D result_tensor) {
-    // Initialize result tensor
+    // Initialise result tensor
     for (uint i = 0; i < 35; ++i) {
         result_tensor.components[i] = 0.0;
     }
     
     float normalisation_factor = 0.0;
     
-    // Compute local normalized cross-correlation tensor
+    // Compute local normalised cross-correlation tensor
     // In a full implementation, this would be done in Fourier domain
     for (uint ty = 0; ty < params.template_height; ++ty) {
         for (uint tx = 0; tx < params.template_width; ++tx) {
@@ -115,7 +115,7 @@ void computeTensorialCorrelation(uint result_x, uint result_y, out VulkanTensor2
         }
     }
     
-    // Apply normalization
+    // Apply normalisation
     if (normalisation_factor > 1e-6) {
         float norm_scale = 1.0 / sqrt(normalisation_factor);
         for (uint i = 0; i < 35; ++i) {
@@ -168,14 +168,14 @@ void main() {
     
     uint result_idx = global_id.y * result_width + global_id.x;
     
-    // Compute normalization factor for this position
-    float w_x = computeNormalizationFactor(global_id.x, global_id.y);
+    // Compute normalisation factor for this position
+    float w_x = computeNormalisationFactor(global_id.x, global_id.y);
     
     // Compute tensorial correlation
     VulkanTensor2D result_tensor;
     computeTensorialCorrelation(global_id.x, global_id.y, result_tensor);
     
-    // Apply normalization
+    // Apply normalisation
     for (uint i = 0; i < 35; ++i) {
         result_tensor.components[i] *= w_x;
     }

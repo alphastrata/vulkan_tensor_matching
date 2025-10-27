@@ -180,7 +180,7 @@ pub fn save_debug_output_if_enabled<P: AsRef<Path>>(
     }
 }
 
-/// Convert ImageData to RgbImage for visualization
+/// Convert ImageData to RgbImage for visualisation
 pub fn image_data_to_rgb_image(image_data: &ImageData) -> RgbImage {
     // Create a new RGB image with the same dimensions
     let mut rgb_image = RgbImage::new(image_data.width, image_data.height);

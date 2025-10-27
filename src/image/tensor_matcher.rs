@@ -614,7 +614,7 @@ impl VulkanTensorMatcher {
             "Atomic Counter Buffer",
         )?;
         
-        // Initialize counter to zero
+        // Initialise counter to zero
         let counter_init = AtomicCounter { peak_count: 0 };
         self.memory_manager.upload_data(&counter_buffer, &[counter_init])?;
 
@@ -1204,7 +1204,7 @@ impl VulkanTensorMatcher {
         }
     }
 
-    /// Compute local normalized cross-correlation at a specific position and rotation
+    /// Compute local normalised cross-correlation at a specific position and rotation
     fn compute_lncc_at_position(
         &self,
         target: &ImageData,

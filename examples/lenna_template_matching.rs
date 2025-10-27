@@ -12,8 +12,8 @@ use std::time::Instant;
 /// Rotate an image by a given angle using bilinear interpolation
 fn rotate_image(image: &GrayImage, angle: f32) -> GrayImage {
     let (width, height) = image.dimensions();
-    let center_x = width as f32 / 2.0;
-    let center_y = height as f32 / 2.0;
+    let centre_x = width as f32 / 2.0;
+    let centre_y = height as f32 / 2.0;
     let cos_angle = angle.cos();
     let sin_angle = angle.sin();
     
@@ -21,13 +21,13 @@ fn rotate_image(image: &GrayImage, angle: f32) -> GrayImage {
     
     for y in 0..height {
         for x in 0..width {
-            // Translate to center
-            let dx = x as f32 - center_x;
-            let dy = y as f32 - center_y;
+            // Translate to centre
+            let dx = x as f32 - centre_x;
+            let dy = y as f32 - centre_y;
             
             // Apply inverse rotation
-            let rotated_x = dx * cos_angle + dy * sin_angle + center_x;
-            let rotated_y = -dx * sin_angle + dy * cos_angle + center_y;
+            let rotated_x = dx * cos_angle + dy * sin_angle + centre_x;
+            let rotated_y = -dx * sin_angle + dy * cos_angle + centre_y;
             
             // Bilinear interpolation
             if rotated_x >= 0.0 && rotated_x < (width - 1) as f32
@@ -61,7 +61,7 @@ fn rotate_image(image: &GrayImage, angle: f32) -> GrayImage {
 /// Perform traditional rotation-sampling template matching
 /// 
 /// This implements the traditional approach where we sample rotations
-/// and compute normalized cross-correlation for each rotation.
+/// and compute normalised cross-correlation for each rotation.
 fn traditional_template_matching(
     target: &ImageData,
     template: &ImageData,
@@ -90,11 +90,11 @@ fn traditional_template_matching(
         let angle = i as f32 * angle_step;
         let rotated_template = rotate_image(&template_img, angle);
         
-        // Compute normalized cross-correlation
+        // Compute normalised cross-correlation
         let correlation_map = match_template(
             &target_img,
             &rotated_template,
-            MatchTemplateMethod::SumOfSquaredErrorsNormalized
+            MatchTemplateMethod::SumOfSquaredErrorsNormalised
         );
         
         // Find local maxima above threshold

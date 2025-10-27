@@ -60,7 +60,7 @@ void main() {
     uvec3 global_id = gl_GlobalInvocationID;
     uvec3 local_id = gl_LocalInvocationID;
     
-    // Initialize shared counters
+    // Initialise shared counters
     if (local_id.x == 0 && local_id.y == 0) {
         local_peak_count = 0;
         global_peak_count = 0;
