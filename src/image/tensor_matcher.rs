@@ -10,7 +10,6 @@
 /// - Algorithm 2: Tensorial field computation (p. 6)
 /// - Section 3.1: Optimal rotation determination using SS-HOPM (p. 6-7)
 /// - Section 3.2: Instance positions using Frobenius norm (p. 7)
-
 use crate::error::{Result, TensorMatchingError};
 use crate::image::loader::ImageData;
 use crate::vulkan::{device::VulkanDevice, instance::VulkanInstance, memory::VulkanMemoryManager};
@@ -1170,7 +1169,7 @@ impl VulkanTensorMatcher {
     /// and search for the best match in this neighborhood.
     fn refine_peak_positions(
         &self,
-        matches: &mut Vec<TensorTemplateMatch>,
+        matches: &mut [TensorTemplateMatch],
         target_image: &ImageData,
         template_image: &ImageData,
     ) {
