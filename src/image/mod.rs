@@ -169,7 +169,8 @@ pub fn save_debug_output<P: AsRef<Path>>(
     methodology: &str,
     config: Option<&DebugOutputConfig>,
 ) -> crate::error::Result<()> {
-    let config = config.unwrap_or(&DebugOutputConfig::default());
+    let default_config = DebugOutputConfig::default();
+    let config = config.unwrap_or(&default_config);
     
     if config.enabled {
         let path = if let Some(ref dir) = config.output_dir {
@@ -189,6 +190,23 @@ pub fn save_debug_output<P: AsRef<Path>>(
     }
     
     Ok(())
+}
+
+/// Helper function to conditionally save debug output based on a boolean flag.
+/// This allows tests to check the DEBUG_OUTPUT constant and decide whether to save.
+pub fn save_debug_output_if_enabled<P: AsRef<Path>>(
+    enabled: bool,
+    image: &RgbImage,
+    filename: P,
+    matches_count: usize,
+    processing_time: std::time::Duration,
+    methodology: &str,
+) -> crate::error::Result<()> {
+    let config = DebugOutputConfig {
+        enabled,
+        output_dir: None,
+    };
+    save_debug_output(image, filename, matches_count, processing_time, methodology, Some(&config))
 }
 
 /// Convert ImageData to RgbImage for visualisation
