@@ -27,9 +27,9 @@ use image::RgbImage;
 use std::time::Instant;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Load the target image (lenna.png) and template (test1.png)
+    // Load the target image (lenna.png) and template (test2.png)
     let target_path = "test_assets/lenna.png";
-    let template_path = "test_assets/templates/test1.png";
+    let template_path = "test_assets/templates/test2.png";
 
     let target_image = ImageData::from_file(target_path)?;
     let template_image = ImageData::from_file(template_path)?;
