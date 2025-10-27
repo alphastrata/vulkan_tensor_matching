@@ -57,9 +57,9 @@ fn apply_separable_filter_1d(data: &[f32], width: u32, height: u32, a: f32) -> V
     (0..height).flat_map(|y| (0..width).map(move |x| (y, x)))
         .for_each(|(y, x)| {
             let mut sum = 0.0;
-            for k in 0..3 {
+            for (k, &kernel_val) in kernel.iter().enumerate().take(3) {
                 let src_x = (x as i32 + k as i32 - 1).max(0).min(width as i32 - 1) as usize;
-                sum += data[(y * width + src_x as u32) as usize] * kernel[k];
+                sum += data[(y * width + src_x as u32) as usize] * kernel_val;
             }
             result[(y * width + x) as usize] = sum;
         });
@@ -69,9 +69,9 @@ fn apply_separable_filter_1d(data: &[f32], width: u32, height: u32, a: f32) -> V
     for y in 0..height {
         for x in 0..width {
             let mut sum = 0.0;
-            for k in 0..3 {
+            for (k, &kernel_val) in kernel.iter().enumerate().take(3) {
                 let src_y = (y as i32 + k as i32 - 1).max(0).min(height as i32 - 1) as usize;
-                sum += result[src_y * width as usize + x as usize] * kernel[k];
+                sum += result[src_y * width as usize + x as usize] * kernel_val;
             }
             final_result[(y * width + x) as usize] = sum;
         }
@@ -90,15 +90,13 @@ pub fn apply_s_operator(image: &[f32], mask: &[f32], width: u32, height: u32) ->
     let filtered = apply_separable_filter_1d(image, width, height, FILTER_PARAMETER_A);
     
     // 2. Apply mask
-    let mut result = vec![0.0; filtered.len()];
-    for i in 0..filtered.len() {
-        result[i] = mask[i] * filtered[i];
-    }
+    let result: Vec<f32> = mask.iter()
+        .zip(filtered.iter())
+        .map(|(&mask_val, &filtered_val)| mask_val * filtered_val)
+        .collect();
     
     result
 }
-
-/// Compute 2D FFT of real data
 
 /// Compute 2D FFT of real data
 pub fn fft_2d_real(
@@ -113,23 +111,28 @@ pub fn fft_2d_real(
     
     // Apply FFT in horizontal direction
     let fft_width = planner.plan_fft_forward(width);
-    for row in 0..height {
-        let row_start = row * width;
-        let row_end = row_start + width;
-        fft_width.process(&mut complex_data[row_start..row_end]);
-    }
+    (0..height)
+        .for_each(|row| {
+            let row_start = row * width;
+            let row_end = row_start + width;
+            fft_width.process(&mut complex_data[row_start..row_end]);
+        });
     
     // Transpose for vertical processing
     let mut transposed = vec![Complex::new(0.0, 0.0); width * height];
-    for y in 0..height {
-        for x in 0..width {
+    (0..height).flat_map(|y| (0..width).map(move |x| (y, x)))
+        .for_each(|(y, x)| {
             transposed[x * height + y] = complex_data[y * width + x];
-        }
-    }
+        });
     
     // Apply FFT in vertical direction
     let fft_height = planner.plan_fft_forward(height);
-    for col in 0..width {
+    (0..width)
+        .for_each(|col| {
+            let col_start = col * height;
+            let col_end = col_start + height;
+            fft_height.process(&mut transposed[col_start..col_end]);
+        });
         let col_start = col * height;
         let col_end = col_start + height;
         fft_height.process(&mut transposed[col_start..col_end]);
@@ -137,11 +140,10 @@ pub fn fft_2d_real(
     
     // Transpose back
     let mut result = vec![Complex::new(0.0, 0.0); width * height];
-    for y in 0..height {
-        for x in 0..width {
+    (0..height).flat_map(|y| (0..width).map(move |x| (y, x)))
+        .for_each(|(y, x)| {
             result[y * width + x] = transposed[x * height + y];
-        }
-    }
+        });
     
     Ok(result)
 }
