@@ -47,7 +47,7 @@ impl VulkanDevice {
         // Print compute capabilities
         let limits = &device_properties.limits;
         debug!("Compute Capabilities:");
-        debug!("   Max compute workgroup size: {}x{}x{}", 
+        debug!("   Max compute workgroup size: {}x{}x{}",
                limits.max_compute_work_group_size[0],
                limits.max_compute_work_group_size[1],
                limits.max_compute_work_group_size[2]);

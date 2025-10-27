@@ -112,7 +112,7 @@ pub struct TensorField2D {
 
 impl TensorField2D {
     /// Create tensor field from image data with proper normalisation as per the paper
-    /// 
+    ///
     /// Implements Equation 4 from the paper:
     /// t' = m(S(t) - μ) / sqrt(<S(t)², 1> - <S(t), 1>² / M)
     pub fn from_image(image_data: &[f32], width: u32, height: u32, num_angles: usize) -> Self {
@@ -121,28 +121,28 @@ impl TensorField2D {
         let inner_radius = template_radius * MASK_INNER_RATIO;
         let outer_radius = template_radius * MASK_OUTER_RATIO;
         let mask = generate_soft_mask(width, height, inner_radius, outer_radius);
-        
+
         // Apply S operator (mask + low-pass filter)
         let s_t = apply_s_operator(image_data, &mask, width, height);
-        
+
         // Compute mask sum (M in Equation 4)
         let m: f32 = mask.iter().sum();
-        
+
         // Compute mean (μ in Equation 4)
         let sum_masked: f32 = s_t.iter().zip(mask.iter()).map(|(s, m)| s * m).sum();
         let mu = if m > 1e-6 { sum_masked / m } else { 0.0 };
-        
+
         // Compute normalisation factor
         let sum_sq: f32 = s_t.iter().map(|x| x * x).sum();
         let sum_masked_sq: f32 = s_t.iter().zip(mask.iter()).map(|(s, m)| s * m).sum();
         let variance = (sum_sq - sum_masked_sq * sum_masked_sq / m.max(1e-6)).max(0.0);
         let norm = variance.sqrt().max(1e-6);
-        
+
         // Normalise template
         let normalised_template: Vec<f32> = s_t.iter().zip(mask.iter())
             .map(|(s, m)| m * (s - mu) / norm)
             .collect();
-        
+
         // Generate tensor field from normalised template
         let mut tensors = vec![VulkanTensor2D::zero(); (width * height) as usize];
         let angle_step = 2.0 * PI / num_angles as f32;

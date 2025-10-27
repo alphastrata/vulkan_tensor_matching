@@ -39,7 +39,7 @@ pub fn annotate_image_with_matches(
     let font = FontRef::try_from_slice(FONT_DATA)
         .map_err(|_| crate::error::TensorMatchingError::Other("Failed to load font".to_string()))?;
     let scale = PxScale::from(16.0);
-    
+
     for (index, m) in matches.iter().enumerate() {
         // Determine the colour based on correlation
         let colour = if m.correlation > 0.9 {
@@ -51,7 +51,7 @@ pub fn annotate_image_with_matches(
         } else {
             DebugColors::WEAK
         };
-        
+
         // Calculate the bounding box
         let half_width = template_width / 2;
         let half_height = template_height / 2;
@@ -59,14 +59,14 @@ pub fn annotate_image_with_matches(
         let y1 = (m.y.saturating_sub(half_height)) as i32;
         let x2 = (m.x + half_width) as i32;
         let y2 = (m.y + half_height) as i32;
-        
+
         // Draw the bounding box
         let rect = Rect::at(x1, y1).of_size((x2 - x1) as u32, (y2 - y1) as u32);
         draw_hollow_rect_mut(image, rect, colour);
-        
+
         // Create text label with match information
         let text = format!("T{}: {:.2}", index + 1, m.correlation);
-        
+
         // Draw the text label above the bounding box
         draw_text_mut(
             image,
@@ -77,10 +77,10 @@ pub fn annotate_image_with_matches(
             &font,
             &text,
         );
-        
+
         log::debug!("Match annotation: ({}, {}) correlation: {:.3}", m.x, m.y, m.correlation);
     }
-    
+
     Ok(())
 }
 
@@ -96,7 +96,7 @@ pub fn annotate_image_with_tensor_matches(
     let font = FontRef::try_from_slice(FONT_DATA)
         .map_err(|_| crate::error::TensorMatchingError::Other("Failed to load font".to_string()))?;
     let scale = PxScale::from(16.0);
-    
+
     for (index, m) in matches.iter().enumerate() {
         // Determine the colour based on correlation
         let colour = if m.correlation > 0.9 {
@@ -108,7 +108,7 @@ pub fn annotate_image_with_tensor_matches(
         } else {
             DebugColors::WEAK
         };
-        
+
         // Calculate the bounding box
         let half_width = template_width / 2;
         let half_height = template_height / 2;
@@ -116,14 +116,14 @@ pub fn annotate_image_with_tensor_matches(
         let y1 = (m.y.saturating_sub(half_height)) as i32;
         let x2 = (m.x + half_width) as i32;
         let y2 = (m.y + half_height) as i32;
-        
+
         // Draw the bounding box
         let rect = Rect::at(x1, y1).of_size((x2 - x1) as u32, (y2 - y1) as u32);
         draw_hollow_rect_mut(image, rect, colour);
-        
+
         // Create text label with match information including rotation
         let text = format!("T{}: {:.2} @ {:.1}°", index + 1, m.correlation, m.rotation_angle.to_degrees());
-        
+
         // Draw the text label above the bounding box
         draw_text_mut(
             image,
@@ -134,11 +134,11 @@ pub fn annotate_image_with_tensor_matches(
             &font,
             &text,
         );
-        
-        log::debug!("Tensor match annotation: ({}, {}) correlation: {:.3}, rotation: {:.1}°", 
+
+        log::debug!("Tensor match annotation: ({}, {}) correlation: {:.3}, rotation: {:.1}°",
                    m.x, m.y, m.correlation, m.rotation_angle.to_degrees());
     }
-    
+
     Ok(())
 }
 
@@ -171,24 +171,24 @@ pub fn save_debug_output<P: AsRef<Path>>(
 ) -> crate::error::Result<()> {
     let default_config = DebugOutputConfig::default();
     let config = config.unwrap_or(&default_config);
-    
+
     if config.enabled {
         let path = if let Some(ref dir) = config.output_dir {
             std::path::Path::new(dir).join(filename.as_ref())
         } else {
             filename.as_ref().to_path_buf()
         };
-        
+
         image.save(&path)?;
         log::info!(
-            "Debug output saved: {} with {} matches. Processing time: {:.3}ms, Method: {}", 
-            path.display(), 
-            matches_count, 
+            "Debug output saved: {} with {} matches. Processing time: {:.3}ms, Method: {}",
+            path.display(),
+            matches_count,
             processing_time.as_millis() as f64 + processing_time.subsec_nanos() as f64 * 1e-6,
             methodology
         );
     }
-    
+
     Ok(())
 }
 
@@ -213,7 +213,7 @@ pub fn save_debug_output_if_enabled<P: AsRef<Path>>(
 pub fn image_data_to_rgb_image(image_data: &ImageData) -> RgbImage {
     // Create a new RGB image with the same dimensions
     let mut rgb_image = RgbImage::new(image_data.width, image_data.height);
-    
+
     // Convert the float data back to u8 values
     for (i, pixel) in rgb_image.pixels_mut().enumerate() {
         // Get the grayscale value (ImageData stores grayscale as f32)
@@ -221,7 +221,7 @@ pub fn image_data_to_rgb_image(image_data: &ImageData) -> RgbImage {
         // Set all RGB channels to the same grayscale value
         *pixel = image::Rgb([gray_value, gray_value, gray_value]);
     }
-    
+
     rgb_image
 }
 

@@ -20,7 +20,7 @@ fn test_basic_template_matching() {
     assert_eq!(target_image.height, 64);
     assert_eq!(template_image.width, 16);
     assert_eq!(template_image.height, 16);
-    
+
     // Create some mock matches for testing the debug output functionality
     let mock_matches = vec![
         vulkan_tensor_matching::image::matcher::TemplateMatch {
@@ -41,7 +41,7 @@ fn test_basic_template_matching() {
 
     // Convert the target image to RGB for annotation
     let mut annotated_image: RgbImage = image_data_to_rgb_image(&target_image);
-    
+
     // Annotate the image with matches
     annotate_image_with_matches(
         &mut annotated_image,
@@ -53,7 +53,7 @@ fn test_basic_template_matching() {
     // Save debug output if enabled
     let start_time = Instant::now();
     let elapsed_time = start_time.elapsed();
-    
+
     save_debug_output_if_enabled(
         DEBUG_OUTPUT,
         &annotated_image,
@@ -78,7 +78,7 @@ fn test_different_shapes() {
     assert_eq!(target_image.height, 50);
     assert_eq!(template_image.width, 16);
     assert_eq!(template_image.height, 16);
-    
+
     log::info!("Different shapes template matching test passed");
 }
 
@@ -92,7 +92,7 @@ fn test_threshold_filtering() {
     assert_eq!(target_image.height, 64);
     assert_eq!(template_image.width, 16);
     assert_eq!(template_image.height, 16);
-    
+
     log::info!("Threshold filtering test passed");
     log::info!("   Target: {}x{}", target_image.width, target_image.height);
     log::info!("   Template: {}x{}", template_image.width, template_image.height);

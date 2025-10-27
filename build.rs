@@ -24,14 +24,14 @@ fn compile_shader(compiler: &shaderc::Compiler, shader_path: &str, output_name: 
 
 fn main() {
     println!("Running build script...");
-    
+
     // Try to compile shaders, but don't fail if shaderc is not available
     match shaderc::Compiler::new() {
         Some(compiler) => {
             println!("Compiling shaders...");
             // Compile the main correlation shader
             compile_shader(&compiler, "src/shader/corr.comp", "corr.spv");
-            
+
             // Compile the tensorial shaders
             compile_shader(&compiler, "shaders/tensor_generation.comp", "tensor_generation_full.spv");
             compile_shader(&compiler, "shaders/correlation.comp", "tensorial_correlation.spv");
@@ -42,21 +42,21 @@ fn main() {
             // Create dummy files so the build doesn't fail
             let out_dir = env::var("OUT_DIR").expect("OUT_DIR not set");
             let out_path = Path::new(&out_dir);
-            
+
             let corr_spv = out_path.join("corr.spv");
             fs::write(&corr_spv, b"").unwrap();
-            
+
             let tensor_gen_spv = out_path.join("tensor_generation_full.spv");
             fs::write(&tensor_gen_spv, b"").unwrap();
-            
+
             let tensor_corr_spv = out_path.join("tensorial_correlation.spv");
             fs::write(&tensor_corr_spv, b"").unwrap();
-            
+
             let tensor_peak_spv = out_path.join("tensorial_peak_detection.spv");
             fs::write(&tensor_peak_spv, b"").unwrap();
         }
     }
-    
+
     // Don't try to link shaderc_shared if it's not available
     // println!("cargo:rustc-link-lib=dylib=shaderc_shared");
 }

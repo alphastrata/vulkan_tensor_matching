@@ -7,7 +7,7 @@
 // Generates tensor field T(t) = ∫_{SO(d)} R⊙n S(t') R dR
 // where S(t') is the normalised template and R⊙n is the symmetric tensor power
 
-// Full tensorial template matching implementation based on 
+// Full tensorial template matching implementation based on
 // "Tensorial template matching for fast cross-correlation with rotations"
 // Martinez-Sanchez et al., arXiv:2408.02398v1
 
@@ -56,7 +56,7 @@ void computeTensorComponents(float cos_theta, float sin_theta, out float compone
     float sin3 = sin2 * sin_theta;
     float cos4 = cos2 * cos2;
     float sin4 = sin2 * sin2;
-    
+
     components[0] = cos4;                    // cos^4(θ)
     components[1] = 4.0 * cos3 * sin_theta;  // 4*cos^3(θ)*sin(θ)
     components[2] = 6.0 * cos2 * sin2;       // 6*cos^2(θ)*sin^2(θ)
@@ -71,16 +71,16 @@ void computeFullTensorComponents(float cos_theta, float sin_theta, out float com
     for (int i = 0; i < 35; i++) {
         components[i] = 0.0;
     }
-    
+
     // Compute the basic 5 components for 2D case
     float basic_components[5];
     computeTensorComponents(cos_theta, sin_theta, basic_components);
-    
+
     // Map to the first 5 of 35 components
     for (int i = 0; i < 5; i++) {
         components[i] = basic_components[i];
     }
-    
+
     // TODO: Implement full 3D tensor components for SO(3) integration
     // This would require proper implementation of degree-4 symmetric tensors in 3D
     // which have 15 independent components, not 35 as currently implemented.
@@ -130,7 +130,7 @@ float getRotatedIntensity(uint x, uint y, float angle, float centre_x, float cen
 
 void main() {
     uvec3 global_id = gl_GlobalInvocationID;
-    
+
     if (global_id.x >= params.width || global_id.y >= params.height) {
         return;
     }

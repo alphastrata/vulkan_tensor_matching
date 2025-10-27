@@ -59,7 +59,7 @@ shared uint global_peak_count;
 void main() {
     uvec3 global_id = gl_GlobalInvocationID;
     uvec3 local_id = gl_LocalInvocationID;
-    
+
     // Initialise shared counters
     if (local_id.x == 0 && local_id.y == 0) {
         local_peak_count = 0;
@@ -106,15 +106,15 @@ void main() {
     bool is_local_maximum = true;
     uint local_x = local_id.x + 1;
     uint local_y = local_id.y + 1;
-    
+
     // Check in a radius around this point
     for (int dy = -int(params.exclusion_radius); dy <= int(params.exclusion_radius); ++dy) {
         for (int dx = -int(params.exclusion_radius); dx <= int(params.exclusion_radius); ++dx) {
             if (dx == 0 && dy == 0) continue;
-            
+
             int check_x = int(local_x) + dx;
             int check_y = int(local_y) + dy;
-            
+
             if (check_x >= 0 && check_x < 18 && check_y >= 0 && check_y < 18) {
                 if (local_correlations[check_y][check_x] >= correlation) {
                     is_local_maximum = false;
@@ -131,7 +131,7 @@ void main() {
 
     // This is a local maximum - try to add it to results
     uint slot = atomicAdd(counter.peak_count, 1);
-    
+
     if (slot < params.max_peaks) {
         results[slot] = DetectionResult(
             global_id.x,

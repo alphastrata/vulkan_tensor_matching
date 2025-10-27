@@ -46,7 +46,7 @@ impl VulkanMemoryManager {
         let mut debug_settings = gpu_allocator::AllocatorDebugSettings::default();
         debug_settings.log_memory_information = true;
         debug_settings.log_leaks_on_shutdown = true;
-        
+
         let allocator = Allocator::new(&AllocatorCreateDesc {
             instance: instance.clone(),
             device: device.clone(),
@@ -106,7 +106,7 @@ impl VulkanMemoryManager {
 
         let mut pool = self.buffer_pool.lock().unwrap();
         pool.entry(key).or_default().push(buffer);
-        
+
         Ok(())
     }
 

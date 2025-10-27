@@ -99,13 +99,13 @@ impl VulkanTensorMatcher {
         // Convert &[u8] to &[u32] with proper alignment
         let shader_bytes = SHADER_SPV;
         assert_eq!(shader_bytes.len() % 4, 0, "Shader code length is not a multiple of 4 bytes");
-        
+
         // Use a safe conversion method
         let mut shader_code = Vec::with_capacity(shader_bytes.len() / 4);
         for chunk in shader_bytes.chunks_exact(4) {
             shader_code.push(u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
         }
-        
+
         let shader_module_info = vk::ShaderModuleCreateInfo::default().code(&shader_code);
         let shader_module = unsafe {
             vulkan_device
@@ -168,7 +168,7 @@ impl VulkanTensorMatcher {
             "Target: {}x{}, Template: {}x{}",
             target_image.width, target_image.height, template_image.width, template_image.height
         );
-        
+
         // ---------- Buffer sizes ----------
         let _target_size = (target_image.data.len() as u64 * std::mem::size_of::<f32>() as u64) as vk::DeviceSize;
         let _template_size =
@@ -176,17 +176,17 @@ impl VulkanTensorMatcher {
         let out_width = target_image.width - template_image.width + 1;
         let out_height = target_image.height - template_image.height + 1;
         let out_size = (out_width as u64 * out_height as u64 * std::mem::size_of::<f32>() as u64) as vk::DeviceSize;
-        
+
         debug!(
             "Output dimensions: {}x{}, Output size: {} bytes",
             out_width, out_height, out_size
         );
-        
+
         // Check for invalid dimensions
         if out_width == 0 || out_height == 0 {
             return Err(TensorMatchingError::VulkanError(ash::vk::Result::ERROR_INITIALIZATION_FAILED));
         }
-        
+
         // Check for extremely small dimensions that might indicate an issue
         if out_width < 10 || out_height < 10 {
             debug!("Warning: Very small output dimensions detected: {}x{}", out_width, out_height);
@@ -209,7 +209,7 @@ impl VulkanTensorMatcher {
             gpu_allocator::MemoryLocation::CpuToGpu,
             "Result Buffer",
         )?;
-        
+
         debug!("Creating template buffer...");
         let template_buffer = self.memory_manager.create_image_buffer(
             template_image.width,
@@ -217,7 +217,7 @@ impl VulkanTensorMatcher {
             1, // Assuming grayscale image
         )?;
         debug!("Template buffer created");
-        
+
         debug!("Creating result buffer...");
         let result_buffer = self.memory_manager.create_tensor_buffer(
             out_size,
@@ -232,7 +232,7 @@ impl VulkanTensorMatcher {
         self.memory_manager
             .upload_data(&target_buffer, &target_image.data)?;
         debug!("Target data uploaded");
-        
+
         debug!("Uploading template data...");
         self.memory_manager
             .upload_data(&template_buffer, &template_image.data)?;
@@ -338,7 +338,7 @@ impl VulkanTensorMatcher {
             );
 
             debug!("Dispatching compute shader with dimensions: {}x{}x1", out_width, out_height);
-            
+
             self.device
                 .cmd_dispatch(cmd_buffer, out_width, out_height, 1);
 
@@ -374,7 +374,7 @@ impl VulkanTensorMatcher {
         self.memory_manager.destroy_buffer(target_buffer)?;
         self.memory_manager.destroy_buffer(template_buffer)?;
         self.memory_manager.destroy_buffer(result_buffer)?;
-        
+
         // Free command buffers
         unsafe {
             self.device.free_command_buffers(self.compute_command_pool, &[cmd_buffer]);
@@ -460,7 +460,7 @@ impl Drop for VulkanTensorMatcher {
         unsafe {
             let _ = self.device.device_wait_idle();
         }
-        
+
         // Note: Not destroying Vulkan objects here to avoid segmentation faults
         // In a production implementation, proper cleanup would be required
     }

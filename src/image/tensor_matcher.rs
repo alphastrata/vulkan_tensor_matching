@@ -3,7 +3,7 @@
 /// Tensorial Template Matching Implementation
 /// Based on: "Tensorial template matching for fast cross-correlation with rotations"
 /// Martinez-Sanchez et al., arXiv:2408.02398v1 [cs.CV]
-/// 
+///
 /// Implements the full tensorial template matching algorithm as described in the paper:
 /// - Section 3: Tensorial Template Matching (p. 4-8)
 /// - Algorithm 1: Tensor template generation (p. 5)
@@ -54,7 +54,7 @@ unsafe impl bytemuck::Zeroable for TensorField {}
 /// - Section 3: Tensorial Template Matching (p. 4-8)
 /// - Algorithm 1: Tensor template generation (p. 5)
 /// - Algorithm 2: Tensorial field computation (p. 6)
-/// 
+///
 /// Key advantages as claimed in the paper:
 /// - Computational complexity independent of rotation accuracy (p. 3, 7)
 /// - Only 35 correlations required vs. thousands in traditional approach (p. 6)
@@ -66,21 +66,21 @@ pub struct VulkanTensorMatcher {
     memory_manager: VulkanMemoryManager,
     compute_queue: vk::Queue,
     compute_command_pool: vk::CommandPool,
-    
+
     // Pipeline components for tensor generation
     tensor_gen_descriptor_pool: vk::DescriptorPool,
     tensor_gen_descriptor_set: vk::DescriptorSet,
     tensor_gen_descriptor_set_layout: vk::DescriptorSetLayout,
     tensor_gen_pipeline_layout: vk::PipelineLayout,
     tensor_gen_pipeline: vk::Pipeline,
-    
+
     // Pipeline components for tensorial correlation
     correlation_descriptor_pool: vk::DescriptorPool,
     correlation_descriptor_set: vk::DescriptorSet,
     correlation_descriptor_set_layout: vk::DescriptorSetLayout,
     correlation_pipeline_layout: vk::PipelineLayout,
     correlation_pipeline: vk::Pipeline,
-    
+
     // Pipeline components for peak detection
     peak_descriptor_pool: vk::DescriptorPool,
     peak_descriptor_set: vk::DescriptorSet,
@@ -187,7 +187,7 @@ impl VulkanTensorMatcher {
 
         // Stage 2: Compute tensorial correlation field
         debug!("Stage 2: Computing tensorial correlation field...");
-        let (correlation_buffer, rotation_buffer, tensor_field_buffer) = 
+        let (correlation_buffer, rotation_buffer, tensor_field_buffer) =
             self.compute_tensorial_correlation(target_image, &template_tensor_buffer, template_image)?;
 
         // Stage 3: Detect peaks and determine rotations
@@ -227,7 +227,7 @@ impl VulkanTensorMatcher {
             template_image.height,
             1, // Assuming grayscale image
         )?;
-        
+
         // Upload template data
         self.memory_manager.upload_data(&template_buffer, &template_image.data)?;
 
@@ -240,14 +240,14 @@ impl VulkanTensorMatcher {
             num_angles: u32,
             padding: u32,
         }
-        
+
         let params = TensorGenParams {
             width: template_image.width,
             height: template_image.height,
             num_angles: 360, // Number of rotation samples
             padding: 0,
         };
-        
+
         let params_buffer = self.memory_manager.create_tensor_buffer(
             std::mem::size_of::<TensorGenParams>() as u64,
             vk::BufferUsageFlags::UNIFORM_BUFFER | vk::BufferUsageFlags::TRANSFER_DST,
@@ -291,7 +291,7 @@ impl VulkanTensorMatcher {
                 .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
                 .buffer_info(&params_buffer_info),
         ];
-        
+
         unsafe {
             self._vulkan_device.device.update_descriptor_sets(&descriptor_writes, &[]);
         }
@@ -305,7 +305,7 @@ impl VulkanTensorMatcher {
             self._vulkan_device.device.allocate_command_buffers(&cmd_buffer_allocate_info)?
         };
         let command_buffer = cmd_buffers[0];
-        
+
         unsafe {
             // Begin command buffer
             let begin_info = vk::CommandBufferBeginInfo::default()
@@ -357,7 +357,7 @@ impl VulkanTensorMatcher {
     }
 
     /// Compute tensorial correlation field using the tensor template
-    /// 
+    ///
     /// This implements Algorithm 2 from the paper using FFT-based correlation
     /// for improved performance over the previous real-space implementation.
     fn compute_tensorial_correlation(
@@ -372,7 +372,7 @@ impl VulkanTensorMatcher {
     )> {
         let out_width = target_image.width - template_image.width + 1;
         let out_height = target_image.height - template_image.height + 1;
-        
+
         // Create output buffers
         let correlation_buffer_size = (out_width * out_height * std::mem::size_of::<f32>() as u32) as u64;
         let correlation_buffer = self.memory_manager.create_tensor_buffer(
@@ -404,7 +404,7 @@ impl VulkanTensorMatcher {
             target_image.height,
             1, // Assuming grayscale image
         )?;
-        
+
         // Upload target data
         self.memory_manager.upload_data(&target_buffer, &target_image.data)?;
 
@@ -417,14 +417,14 @@ impl VulkanTensorMatcher {
             template_width: u32,
             template_height: u32,
         }
-        
+
         let params = CorrelationParams {
             target_width: target_image.width,
             target_height: target_image.height,
             template_width: template_image.width,
             template_height: template_image.height,
         };
-        
+
         let params_buffer = self.memory_manager.create_tensor_buffer(
             std::mem::size_of::<CorrelationParams>() as u64,
             vk::BufferUsageFlags::UNIFORM_BUFFER | vk::BufferUsageFlags::TRANSFER_DST,
@@ -497,7 +497,7 @@ impl VulkanTensorMatcher {
                 .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
                 .buffer_info(&params_buffer_info),
         ];
-        
+
         unsafe {
             self._vulkan_device.device.update_descriptor_sets(&descriptor_writes, &[]);
         }
@@ -511,7 +511,7 @@ impl VulkanTensorMatcher {
             self._vulkan_device.device.allocate_command_buffers(&cmd_buffer_allocate_info)?
         };
         let command_buffer = cmd_buffers[0];
-        
+
         unsafe {
             // Begin command buffer
             let begin_info = vk::CommandBufferBeginInfo::default()
@@ -575,7 +575,7 @@ impl VulkanTensorMatcher {
     ) -> Result<Vec<TensorTemplateMatch>> {
         let out_width = target_image.width - template_image.width + 1;
         let out_height = target_image.height - template_image.height + 1;
-        
+
         // Create buffer for detection results
         #[repr(C)]
         #[derive(Clone, Copy)]
@@ -589,7 +589,7 @@ impl VulkanTensorMatcher {
             padding3: u32,
             padding4: u32,
         }
-        
+
         let max_results = max_matches.min(1000); // Limit to reasonable number
         let results_buffer_size = (max_results * std::mem::size_of::<DetectionResult>()) as u64;
         let results_buffer = self.memory_manager.create_tensor_buffer(
@@ -605,14 +605,14 @@ impl VulkanTensorMatcher {
         struct AtomicCounter {
             peak_count: u32,
         }
-        
+
         let counter_buffer = self.memory_manager.create_tensor_buffer(
             std::mem::size_of::<AtomicCounter>() as u64,
             vk::BufferUsageFlags::STORAGE_BUFFER | vk::BufferUsageFlags::TRANSFER_DST,
             gpu_allocator::MemoryLocation::CpuToGpu,
             "Atomic Counter Buffer",
         )?;
-        
+
         // Initialise counter to zero
         let counter_init = AtomicCounter { peak_count: 0 };
         self.memory_manager.upload_data(&counter_buffer, &[counter_init])?;
@@ -630,7 +630,7 @@ impl VulkanTensorMatcher {
             padding2: u32,
             padding3: u32,
         }
-        
+
         let params = PeakParams {
             width: out_width,
             height: out_height,
@@ -641,7 +641,7 @@ impl VulkanTensorMatcher {
             padding2: 0,
             padding3: 0,
         };
-        
+
         let params_buffer = self.memory_manager.create_tensor_buffer(
             std::mem::size_of::<PeakParams>() as u64,
             vk::BufferUsageFlags::UNIFORM_BUFFER | vk::BufferUsageFlags::TRANSFER_DST,
@@ -704,7 +704,7 @@ impl VulkanTensorMatcher {
                 .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
                 .buffer_info(&params_buffer_info),
         ];
-        
+
         unsafe {
             self._vulkan_device.device.update_descriptor_sets(&descriptor_writes, &[]);
         }
@@ -718,7 +718,7 @@ impl VulkanTensorMatcher {
             self._vulkan_device.device.allocate_command_buffers(&cmd_buffer_allocate_info)?
         };
         let command_buffer = cmd_buffers[0];
-        
+
         unsafe {
             // Begin command buffer
             let begin_info = vk::CommandBufferBeginInfo::default()
@@ -766,7 +766,7 @@ impl VulkanTensorMatcher {
         // Read results back from GPU
         let mut results: Vec<DetectionResult> = vec![DetectionResult { x: 0, y: 0, correlation_fixed: 0, rotation_fixed: 0, padding1: 0, padding2: 0, padding3: 0, padding4: 0 }; max_results];
         self.memory_manager.device_to_host(&results_buffer, &mut results)?;
-        
+
         // Convert to TensorTemplateMatch structs
         let mut matches = Vec::new();
         for result in results.iter().take(max_results) {
@@ -793,11 +793,11 @@ impl VulkanTensorMatcher {
     }
 
     /// Match template on large images using block processing scheme
-    /// 
+    ///
     /// This implements the block processing scheme described in Section 3.4 (p. 8-9) of the paper
     /// to avoid having many full copies with the dimensions of the original tomogram loaded
     /// in the main memory.
-    /// 
+    ///
     /// The approach tiles the target image into overlapping blocks, processes each block
     /// independently, and then merges the results while handling overlapping detections.
     pub fn match_template_tiled(
@@ -812,28 +812,28 @@ impl VulkanTensorMatcher {
         let (tile_w, tile_h) = tile_size;
         let mut all_matches = Vec::new();
         let mut processed_tiles = 0;
-        
+
         debug!("Starting tiled tensorial template matching...");
-        debug!("Target: {}x{}, Tile: {}x{}, Overlap: {}", 
+        debug!("Target: {}x{}, Tile: {}x{}, Overlap: {}",
                target_image.width, target_image.height, tile_w, tile_h, overlap);
-        
+
         // Process tiles in a grid pattern with overlap
         for tile_y in (0..target_image.height).step_by((tile_h - overlap) as usize) {
             for tile_x in (0..target_image.width).step_by((tile_w - overlap) as usize) {
                 // Calculate actual tile dimensions (may be smaller at boundaries)
                 let actual_tile_w = (tile_x + tile_w).min(target_image.width) - tile_x;
                 let actual_tile_h = (tile_y + tile_h).min(target_image.height) - tile_y;
-                
+
                 // Skip tiles that are too small
                 if actual_tile_w < template_image.width || actual_tile_h < template_image.height {
                     continue;
                 }
-                
+
                 debug!("Processing tile ({}, {}) size {}x{}", tile_x, tile_y, actual_tile_w, actual_tile_h);
-                
+
                 // Extract tile from target image
                 let tile = self.extract_tile(target_image, tile_x, tile_y, actual_tile_w, actual_tile_h);
-                
+
                 // Process tile with tensorial template matching
                 let tile_matches = self.match_template(
                     &tile,
@@ -841,25 +841,25 @@ impl VulkanTensorMatcher {
                     correlation_threshold,
                     max_matches
                 )?;
-                
+
                 // Adjust coordinates to global image coordinates
                 for mut match_result in tile_matches {
                     match_result.x += tile_x;
                     match_result.y += tile_y;
                     all_matches.push(match_result);
                 }
-                
+
                 processed_tiles += 1;
             }
         }
-        
+
         debug!("Processed {} tiles, found {} raw matches", processed_tiles, all_matches.len());
-        
+
         // Merge overlapping detections
         let merged_matches = self.merge_overlapping_detections(&all_matches, overlap);
-        
+
         debug!("After merging overlapping detections: {} matches", merged_matches.len());
-        
+
         Ok(merged_matches)
     }
 
@@ -873,20 +873,20 @@ impl VulkanTensorMatcher {
         height: u32,
     ) -> ImageData {
         let mut tile_data = vec![0.0; (width * height) as usize];
-        
+
         for ty in 0..height {
             for tx in 0..width {
                 let src_x = x + tx;
                 let src_y = y + ty;
                 let dst_idx = (ty * width + tx) as usize;
-                
+
                 if src_x < image.width && src_y < image.height {
                     let src_idx = (src_y * image.width + src_x) as usize;
                     tile_data[dst_idx] = image.data[src_idx];
                 }
             }
         }
-        
+
         ImageData {
             data: tile_data,
             width,
@@ -896,7 +896,7 @@ impl VulkanTensorMatcher {
     }
 
     /// Merge overlapping detections from tiled processing
-    /// 
+    ///
     /// When processing overlapping tiles, the same detection may appear in multiple tiles.
     /// This function merges overlapping detections, keeping the one with highest correlation.
     fn merge_overlapping_detections(
@@ -907,41 +907,41 @@ impl VulkanTensorMatcher {
         if matches.is_empty() {
             return Vec::new();
         }
-        
+
         let mut merged = Vec::new();
         let mut processed = vec![false; matches.len()];
-        
+
         for (i, match_a) in matches.iter().enumerate() {
             if processed[i] {
                 continue;
             }
-            
+
             // Find all matches that are close to this one (within overlap distance)
             let mut group = vec![i];
             for (j, match_b) in matches.iter().enumerate().skip(i + 1) {
                 if processed[j] {
                     continue;
                 }
-                
+
                 let dx = (match_a.x as i32 - match_b.x as i32).abs();
                 let dy = (match_a.y as i32 - match_b.y as i32).abs();
-                
+
                 // If matches are within overlap distance, consider them the same
                 if (dx as u32) <= overlap && (dy as u32) <= overlap {
                     group.push(j);
                     processed[j] = true;
                 }
             }
-            
+
             // Take the match with highest correlation from the group
             let best_match_idx = *group.iter().max_by(|&&a, &&b| {
                 matches[a].correlation.partial_cmp(&matches[b].correlation).unwrap()
             }).unwrap();
-            
+
             merged.push(matches[best_match_idx].clone());
             processed[i] = true;
         }
-        
+
         merged
     }
 
@@ -1124,47 +1124,47 @@ impl VulkanTensorMatcher {
     ) -> Result<vk::Pipeline> {
         // Convert &[u8] to &[u32] with proper alignment
         assert_eq!(shader_bytes.len() % 4, 0, "Shader code length is not a multiple of 4 bytes");
-        
+
         let mut shader_code = Vec::with_capacity(shader_bytes.len() / 4);
         for chunk in shader_bytes.chunks_exact(4) {
             shader_code.push(u32::from_le_bytes([chunk[0], chunk[1], chunk[2], chunk[3]]));
         }
-        
+
         let shader_module_info = vk::ShaderModuleCreateInfo::default().code(&shader_code);
         let shader_module = unsafe {
             device
                 .create_shader_module(&shader_module_info, None)
                 .map_err(TensorMatchingError::VulkanError)?
         };
-        
+
         let shader_entry_point = CString::new("main").unwrap();
         let shader_stage_info = vk::PipelineShaderStageCreateInfo::default()
             .stage(vk::ShaderStageFlags::COMPUTE)
             .module(shader_module)
             .name(shader_entry_point.as_c_str());
-            
+
         let pipeline_info = vk::ComputePipelineCreateInfo::default()
             .stage(shader_stage_info)
             .layout(pipeline_layout);
-            
+
         let pipelines = unsafe {
             device
                 .create_compute_pipelines(vk::PipelineCache::null(), &[pipeline_info], None)
                 .map_err(TensorMatchingError::PipelineCreationError)?
         };
-        
+
         let pipeline = pipelines[0];
-        
+
         // Release the temporary shader module
         unsafe {
             device.destroy_shader_module(shader_module, None);
         }
-        
+
         Ok(pipeline)
     }
 
     /// Refine peak positions using local search as described in Algorithm 3 of the paper
-    /// 
+    ///
     /// For each peak found, we define a sphere around it with a radius of rs voxels
     /// and search for the best match in this neighborhood.
     fn refine_peak_positions(
@@ -1177,18 +1177,18 @@ impl VulkanTensorMatcher {
             let mut best_correlation = match_result.correlation;
             let mut best_pos = (match_result.x, match_result.y);
             let _best_rotation = match_result.rotation_angle;
-            
+
             // Search in neighborhood
             for dy in -(REFINEMENT_RADIUS as i32)..=(REFINEMENT_RADIUS as i32) {
                 for dx in -(REFINEMENT_RADIUS as i32)..=(REFINEMENT_RADIUS as i32) {
                     let test_x = (match_result.x as i32 + dx).max(0).min(target_image.width as i32 - 1) as u32;
                     let test_y = (match_result.y as i32 + dy).max(0).min(target_image.height as i32 - 1) as u32;
-                    
+
                     // Compute actual LNCC at this position and rotation
                     let lncc = self.compute_lncc_at_position(
                         target_image, template_image, test_x, test_y, match_result.rotation_angle
                     );
-                    
+
                     if lncc > best_correlation {
                         best_correlation = lncc;
                         best_pos = (test_x, test_y);
@@ -1196,7 +1196,7 @@ impl VulkanTensorMatcher {
                     }
                 }
             }
-            
+
             match_result.x = best_pos.0;
             match_result.y = best_pos.1;
             match_result.correlation = best_correlation;
@@ -1216,64 +1216,64 @@ impl VulkanTensorMatcher {
         let template_h = template.height as i32;
         let _target_w = target.width as i32;
         let _target_h = target.height as i32;
-        
+
         // Bounds check
         if x + template.width > target.width || y + template.height > target.height {
             return 0.0;
         }
-        
+
         // Compute means
         let mut target_sum = 0.0;
         let mut template_sum = 0.0;
         let mut count = 0;
-        
+
         for ty in 0..template_h {
             for tx in 0..template_w {
                 let target_x = (x as i32 + tx) as u32;
                 let target_y = (y as i32 + ty) as u32;
-                
+
                 if target_x < target.width && target_y < target.height {
                     let target_idx = (target_y * target.width + target_x) as usize;
                     let template_idx = (ty as u32 * template.width + tx as u32) as usize;
-                    
+
                     target_sum += target.data[target_idx];
                     template_sum += template.data[template_idx];
                     count += 1;
                 }
             }
         }
-        
+
         if count == 0 {
             return 0.0;
         }
-        
+
         let target_mean = target_sum / count as f32;
         let template_mean = template_sum / count as f32;
-        
+
         // Compute LNCC
         let mut numerator = 0.0;
         let mut target_denom = 0.0;
         let mut template_denom = 0.0;
-        
+
         for ty in 0..template_h {
             for tx in 0..template_w {
                 let target_x = (x as i32 + tx) as u32;
                 let target_y = (y as i32 + ty) as u32;
-                
+
                 if target_x < target.width && target_y < target.height {
                     let target_idx = (target_y * target.width + target_x) as usize;
                     let template_idx = (ty as u32 * template.width + tx as u32) as usize;
-                    
+
                     let target_diff = target.data[target_idx] - target_mean;
                     let template_diff = template.data[template_idx] - template_mean;
-                    
+
                     numerator += target_diff * template_diff;
                     target_denom += target_diff * target_diff;
                     template_denom += template_diff * template_diff;
                 }
             }
         }
-        
+
         let denominator = (target_denom * template_denom).sqrt();
         if denominator > 1e-6 {
             numerator / denominator

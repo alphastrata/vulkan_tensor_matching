@@ -29,13 +29,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Load the target image (lenna.png) and template (test1.png)
     let target_path = "test_assets/lenna.png";
     let template_path = "test_assets/templates/test1.png";
-    
+
     let target_image = ImageData::from_file(target_path)?;
     let template_image = ImageData::from_file(template_path)?;
-    
+
     // Create Vulkan tensor matcher (full tensorial implementation)
     let matcher = VulkanTensorMatcher::new()?;
-    
+
     // Perform tensorial template matching
     let start_time = Instant::now();
     let matches = matcher.match_template(
@@ -45,10 +45,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         10   // max matches
     )?;
     let elapsed_time = start_time.elapsed();
-    
+
     // Convert the target image to RGB for annotation
     let mut annotated_image: RgbImage = image_data_to_rgb_image(&target_image);
-    
+
     // Annotate the image with tensor matches
     annotate_image_with_tensor_matches(
         &mut annotated_image,
@@ -56,10 +56,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         template_image.width,
         template_image.height
     )?;
-    
+
     // Save the annotated image with debug output
     let output_path = "tensorial_matches_annotated.png";
-    
+
     save_debug_output(
         &annotated_image,
         output_path,
@@ -68,6 +68,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "Tensorial Template Matching (Full Implementation)",
         None  // Use default config
     )?;
-    
+
     Ok(())
 }

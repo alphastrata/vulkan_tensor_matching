@@ -1,5 +1,5 @@
 //! Example demonstrating pure Vulkan-accelerated template matching
-//! 
+//!
 //! This implements the basic GPU-accelerated approach without tensor mathematics
 //! for comparison with the full tensorial approach.
 
@@ -13,10 +13,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Load the target image (lenna.png) and template (test1.png)
     let target_path = "test_assets/lenna.png";
     let template_path = "test_assets/templates/test1.png";
-    
+
     let target_image = ImageData::from_file(target_path)?;
     let template_image = ImageData::from_file(template_path)?;
-    
+
     // Create Vulkan matcher (basic implementation)
     match VulkanTensorMatcher::new() {
         Ok(matcher) => {
@@ -29,7 +29,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 10   // max matches
             )?;
             let elapsed_time = start_time.elapsed();
-            
+
             // Annotate image with matches
             let mut annotated_image: RgbImage = image_data_to_rgb_image(&target_image);
             annotate_image_with_matches(
@@ -38,10 +38,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 template_image.width,
                 template_image.height
             )?;
-            
+
             // Save annotated image with debug output
             let output_path = "vulkan_matches_annotated.png";
-            
+
             save_debug_output(
                 &annotated_image,
                 output_path,
@@ -56,6 +56,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             // No fallback needed as there is no operation to perform without Vulkan
         }
     }
-    
+
     Ok(())
 }

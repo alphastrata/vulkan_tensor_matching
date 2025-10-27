@@ -161,7 +161,7 @@ fn test_real_world_template_matching() {
         if std::path::Path::new(target_path).exists() && std::path::Path::new(template_path).exists() {
             let target_image = ImageData::from_file(target_path).unwrap();
             let mut annotated_image: RgbImage = image_data_to_rgb_image(&target_image);
-            
+
             // Annotate the image with matches
             annotate_image_with_matches(
                 &mut annotated_image,
@@ -173,7 +173,7 @@ fn test_real_world_template_matching() {
             // Save debug output if enabled
             let start_time = Instant::now();
             let elapsed_time = start_time.elapsed();
-            
+
             save_debug_output_if_enabled(
                 DEBUG_OUTPUT,
                 &annotated_image,

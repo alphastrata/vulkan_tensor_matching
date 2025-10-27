@@ -43,7 +43,7 @@ impl VulkanInstance {
             ash::ext::debug_utils::NAME.as_ptr(),
             vk::KHR_PORTABILITY_ENUMERATION_NAME.as_ptr(),
         ];
-        
+
         #[cfg(not(target_os = "macos"))]
         let extension_names = vec![
             ash::ext::debug_utils::NAME.as_ptr(),

@@ -34,7 +34,7 @@ fn test_debug_output_functionality() {
 
     // Convert the target image to RGB for annotation
     let mut annotated_image: RgbImage = image_data_to_rgb_image(&target_image);
-    
+
     // Annotate the image with matches
     annotate_image_with_matches(
         &mut annotated_image,
@@ -46,7 +46,7 @@ fn test_debug_output_functionality() {
     // Save debug output if enabled
     let start_time = Instant::now();
     let elapsed_time = start_time.elapsed();
-    
+
     save_debug_output_if_enabled(
         test_constants::DEBUG_OUTPUT,
         &annotated_image,
@@ -60,6 +60,6 @@ fn test_debug_output_functionality() {
     assert_eq!(target_image.width, 64);
     assert_eq!(target_image.height, 64);
     assert_eq!(mock_matches.len(), 2);
-    
+
     println!("Debug output test completed with {} matches", mock_matches.len());
 }
