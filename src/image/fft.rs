@@ -159,36 +159,36 @@ pub fn ifft_2d(
 
     // Apply inverse FFT in horizontal direction
     let ifft_width = planner.plan_fft_inverse(width);
-    for row in 0..height {
-        let row_start = row * width;
-        let row_end = row_start + width;
-        ifft_width.process(&mut complex_data[row_start..row_end]);
-    }
+    (0..height)
+        .for_each(|row| {
+            let row_start = row * width;
+            let row_end = row_start + width;
+            ifft_width.process(&mut complex_data[row_start..row_end]);
+        });
 
     // Transpose for vertical processing
     let mut transposed = vec![Complex::new(0.0, 0.0); width * height];
-    for y in 0..height {
-        for x in 0..width {
+    (0..height).flat_map(|y| (0..width).map(move |x| (y, x)))
+        .for_each(|(y, x)| {
             transposed[x * height + y] = complex_data[y * width + x];
-        }
-    }
+        });
 
     // Apply inverse FFT in vertical direction
     let ifft_height = planner.plan_fft_inverse(height);
-    for col in 0..width {
-        let col_start = col * height;
-        let col_end = col_start + height;
-        ifft_height.process(&mut transposed[col_start..col_end]);
-    }
+    (0..width)
+        .for_each(|col| {
+            let col_start = col * height;
+            let col_end = col_start + height;
+            ifft_height.process(&mut transposed[col_start..col_end]);
+        });
 
-    // Transpose back and normalise
+    // Transpose back and normalize
     let mut result = vec![0.0; width * height];
     let normalisation = (width * height) as f32;
-    for y in 0..height {
-        for x in 0..width {
+    (0..height).flat_map(|y| (0..width).map(move |x| (y, x)))
+        .for_each(|(y, x)| {
             result[y * width + x] = transposed[x * height + y].re / normalisation;
-        }
-    }
+        });
 
     Ok(result)
 }
