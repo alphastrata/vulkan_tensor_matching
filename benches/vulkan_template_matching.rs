@@ -14,22 +14,28 @@ fn benchmark_vulkan_template_matching(c: &mut Criterion) {
     let template_path = "test_assets/templates/test1.png";
     
     if std::path::Path::new(target_path).exists() && std::path::Path::new(template_path).exists() {
-        let target_image = ImageData::from_file(target_path).expect("Failed to load lenna.png");
-        let template_image = ImageData::from_file(template_path).expect("Failed to load test1.png");
-        
-        // Create Vulkan tensor matcher once outside the benchmark
-        let matcher = VulkanTensorMatcher::new().expect("Failed to create VulkanTensorMatcher");
-        
-        group.bench_function("vulkan_template_matching_lenna_test1", |b| {
-            b.iter(|| {
-                let _matches = matcher.match_template(
-                    &target_image,
-                    &template_image,
-                    0.8, // correlation threshold
-                    10   // max matches
-                ).expect("Template matching failed");
-            })
-        });
+        // Try to create Vulkan tensor matcher first, to detect if Vulkan is available
+        match VulkanTensorMatcher::new() {
+            Ok(matcher) => {
+                let target_image = ImageData::from_file(target_path).expect("Failed to load lenna.png");
+                let template_image = ImageData::from_file(template_path).expect("Failed to load test1.png");
+                
+                group.bench_function("vulkan_template_matching_lenna_test1", |b| {
+                    b.iter(|| {
+                        let _matches = matcher.match_template(
+                            &target_image,
+                            &template_image,
+                            0.8, // correlation threshold
+                            10   // max matches
+                        ).expect("Template matching failed");
+                    })
+                });
+            }
+            Err(e) => {
+                println!("Vulkan not available on this system, skipping Vulkan benchmark: {}", e);
+                // Do nothing, just skip the benchmark without failing
+            }
+        }
     } else {
         println!("Test assets not found, skipping Vulkan benchmark");
     }

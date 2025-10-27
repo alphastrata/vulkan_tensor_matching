@@ -37,6 +37,14 @@ impl VulkanInstance {
             .engine_version(vk::make_api_version(0, 1, 0, 0))
             .api_version(vk::make_api_version(0, 1, 3, 0));
 
+        // Check if we're on macOS and need portability extensions
+        #[cfg(target_os = "macos")]
+        let extension_names = vec![
+            ash::ext::debug_utils::NAME.as_ptr(),
+            vk::KHR_PORTABILITY_ENUMERATION_NAME.as_ptr(),
+        ];
+        
+        #[cfg(not(target_os = "macos"))]
         let extension_names = vec![
             ash::ext::debug_utils::NAME.as_ptr(),
         ];
@@ -66,6 +74,12 @@ impl VulkanInstance {
 
         if !layer_names.is_empty() {
             create_info = create_info.enabled_layer_names(&layer_names);
+        }
+
+        // On macOS, we need to set the enumerate portability bit
+        #[cfg(target_os = "macos")]
+        {
+            create_info = create_info.flags(vk::InstanceCreateFlags::ENUMERATE_PORTABILITY_KHR);
         }
 
         let instance = unsafe { entry.create_instance(&create_info, None) }
