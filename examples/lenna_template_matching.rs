@@ -179,7 +179,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         output_path,
         matches.len(),
         elapsed_time, // Use the existing elapsed_time variable
-        "CPU Template Matching (Traditional Approach)"
+        "CPU Template Matching (Traditional Approach)",
+        None  // Use default config
     )?;
     
     Ok(())
