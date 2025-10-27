@@ -42,7 +42,7 @@ impl VulkanInstance {
         ];
 
         // Only try to enable validation if enabled and layers exist
-        let layer_names = if enable_validation {
+        let layer_names = if true {
             // Check if the validation layer exists
             let available_layers = unsafe { entry.enumerate_instance_layer_properties() }.unwrap_or_default();
             let validation_layer_name = c"VK_LAYER_KHRONOS_validation";

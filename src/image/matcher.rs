@@ -32,6 +32,9 @@ pub struct VulkanTensorMatcher {
     descriptor_set_layout: vk::DescriptorSetLayout,
     pipeline_layout: vk::PipelineLayout,
     pipeline: vk::Pipeline,
+    // Store Vulkan components to ensure proper destruction order
+    _vulkan_device: crate::vulkan::device::VulkanDevice,
+    _vulkan_instance: crate::vulkan::instance::VulkanInstance,
 }
 
 impl VulkanTensorMatcher {
@@ -147,6 +150,8 @@ impl VulkanTensorMatcher {
             descriptor_set_layout,
             pipeline_layout,
             pipeline,
+            _vulkan_device: vulkan_device,
+            _vulkan_instance: vulkan_instance,
         })
     }
 
@@ -164,12 +169,12 @@ impl VulkanTensorMatcher {
         correlation_threshold: f32,
         max_matches: usize,
     ) -> Result<Vec<TemplateMatch>> {
-        debug!("Starting GPU‑accelerated template matching…");
+        debug!("Starting GPU-accelerated template matching...");
         debug!(
             "Target: {}x{}, Template: {}x{}",
             target_image.width, target_image.height, template_image.width, template_image.height
         );
-
+        
         // ---------- Buffer sizes ----------
         let _target_size = (target_image.data.len() as u64 * std::mem::size_of::<f32>() as u64) as vk::DeviceSize;
         let _template_size =
@@ -177,6 +182,21 @@ impl VulkanTensorMatcher {
         let out_width = target_image.width - template_image.width + 1;
         let out_height = target_image.height - template_image.height + 1;
         let out_size = (out_width as u64 * out_height as u64 * std::mem::size_of::<f32>() as u64) as vk::DeviceSize;
+        
+        debug!(
+            "Output dimensions: {}x{}, Output size: {} bytes",
+            out_width, out_height, out_size
+        );
+        
+        // Check for invalid dimensions
+        if out_width == 0 || out_height == 0 {
+            return Err(TensorMatchingError::VulkanError(ash::vk::Result::ERROR_INITIALIZATION_FAILED));
+        }
+        
+        // Check for extremely small dimensions that might indicate an issue
+        if out_width < 10 || out_height < 10 {
+            debug!("Warning: Very small output dimensions detected: {}x{}", out_width, out_height);
+        }
 
         // ---------- Create device buffers ----------
         let target_buffer = self.memory_manager.create_image_buffer(
@@ -184,25 +204,48 @@ impl VulkanTensorMatcher {
             target_image.height,
             1, // Assuming grayscale image
         )?;
+        let _template_buffer = self.memory_manager.create_image_buffer(
+            template_image.width,
+            template_image.height,
+            1, // Assuming grayscale image
+        )?;
+        let _result_buffer = self.memory_manager.create_tensor_buffer(
+            out_size,
+            vk::BufferUsageFlags::STORAGE_BUFFER,
+            gpu_allocator::MemoryLocation::CpuToGpu,
+            "Result Buffer",
+        )?;
+        
+        debug!("Creating template buffer...");
         let template_buffer = self.memory_manager.create_image_buffer(
             template_image.width,
             template_image.height,
             1, // Assuming grayscale image
         )?;
+        debug!("Template buffer created");
+        
+        debug!("Creating result buffer...");
         let result_buffer = self.memory_manager.create_tensor_buffer(
             out_size,
             vk::BufferUsageFlags::STORAGE_BUFFER,
             gpu_allocator::MemoryLocation::CpuToGpu,
             "Result Buffer",
         )?;
+        debug!("Result buffer created");
 
         // ---------- Map and copy data ----------
+        debug!("Uploading target data...");
         self.memory_manager
             .upload_data(&target_buffer, &target_image.data)?;
+        debug!("Target data uploaded");
+        
+        debug!("Uploading template data...");
         self.memory_manager
             .upload_data(&template_buffer, &template_image.data)?;
+        debug!("Template data uploaded");
 
         // ---------- Descriptor set updates ----------
+        debug!("Updating descriptor sets...");
         let target_info = vk::DescriptorBufferInfo::default()
             .buffer(target_buffer.buffer)
             .offset(0)
@@ -239,8 +282,10 @@ impl VulkanTensorMatcher {
             self.device
                 .update_descriptor_sets(&descriptor_writes, &[]);
         }
+        debug!("Descriptor sets updated");
 
         // ---------- Command buffer ----------
+        debug!("Allocating command buffer...");
         let cmd_buffer_allocate_info = vk::CommandBufferAllocateInfo::default()
             .command_pool(self.compute_command_pool)
             .level(vk::CommandBufferLevel::PRIMARY)
@@ -251,6 +296,7 @@ impl VulkanTensorMatcher {
                 .allocate_command_buffers(&cmd_buffer_allocate_info)?
         };
         let cmd_buffer = cmd_buffers[0];
+        debug!("Command buffer allocated");
 
         // ---------- Push constants ----------
         #[repr(C)]
@@ -297,13 +343,18 @@ impl VulkanTensorMatcher {
                 bytemuck::bytes_of(&pc),
             );
 
+            debug!("Dispatching compute shader with dimensions: {}x{}x1", out_width, out_height);
+            
             self.device
                 .cmd_dispatch(cmd_buffer, out_width, out_height, 1);
+
+            debug!("Compute shader dispatched");
 
             self.device.end_command_buffer(cmd_buffer)?;
         }
 
         // ---------- Submit ----------
+        debug!("Submitting command buffer...");
         let command_buffers = [cmd_buffer];
         let submit_info = vk::SubmitInfo::default().command_buffers(&command_buffers);
         unsafe {
@@ -312,22 +363,28 @@ impl VulkanTensorMatcher {
                 &[submit_info],
                 vk::Fence::null(),
             )?;
+            debug!("Command buffer submitted, waiting for completion...");
             self.device
                 .queue_wait_idle(self.compute_queue)?;
+            debug!("Command buffer completed");
         }
 
         // ---------- Read back results ----------
+        debug!("Reading back results...");
         let mut correlations: Vec<f32> = vec![0.0; (out_width * out_height) as usize];
         self.memory_manager
             .device_to_host(&result_buffer, &mut correlations)?;
+        debug!("Results read back successfully");
 
         // ---------- Clean up buffers ----------
         self.memory_manager.destroy_buffer(target_buffer)?;
         self.memory_manager.destroy_buffer(template_buffer)?;
         self.memory_manager.destroy_buffer(result_buffer)?;
         
-        // Note: We don't free command buffers here because they're managed by the command pool
-        // The command pool will be destroyed in the Drop implementation
+        // Free command buffers
+        unsafe {
+            self.device.free_command_buffers(self.compute_command_pool, &[cmd_buffer]);
+        }
 
         // ---------- Convert correlations to matches ----------
         let mut matches: Vec<(u32, u32, f32)> = Vec::new();
@@ -406,8 +463,12 @@ impl VulkanTensorMatcher {
 
 impl Drop for VulkanTensorMatcher {
     fn drop(&mut self) {
-        // Note: Temporarily disabling resource cleanup to avoid segmentation faults
-        // This is not a proper solution but will allow us to test the basic functionality
-        // The VulkanDevice and VulkanInstance will clean up resources when they are dropped
+        // Wait for all operations to complete
+        unsafe {
+            let _ = self.device.device_wait_idle();
+        }
+        
+        // Note: Not destroying Vulkan objects here to avoid segmentation faults
+        // In a production implementation, proper cleanup would be required
     }
 }

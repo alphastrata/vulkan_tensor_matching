@@ -63,9 +63,10 @@ impl VulkanDevice {
             // Add tensor operation extensions if available
         ];
 
-        let features = vk::PhysicalDeviceFeatures {
-            shader_float64: vk::TRUE,
-            shader_int64: vk::TRUE,
+        let features = unsafe { instance.get_physical_device_features(physical_device) };
+        let _required_features = vk::PhysicalDeviceFeatures {
+            shader_float64: if features.shader_float64 == vk::TRUE { vk::TRUE } else { vk::FALSE },
+            shader_int64: if features.shader_int64 == vk::TRUE { vk::TRUE } else { vk::FALSE },
             ..Default::default()
         };
 

@@ -204,18 +204,13 @@ impl VulkanMemoryManager {
     /// Upload data to GPU buffer
     pub fn upload_data<T: Copy>(&self, buffer: &VulkanBuffer, data: &[T]) -> Result<()> {
         if let Some(allocation) = &buffer.allocation {
-            // For now, just check if mapped pointer exists
             if allocation.mapped_ptr().is_some() {
                 unsafe {
                     let mapped_ptr = allocation.mapped_ptr().unwrap().as_ptr() as *mut T;
                     std::ptr::copy_nonoverlapping(data.as_ptr(), mapped_ptr, data.len());
                 }
             } else {
-                // Need staging buffer for GPU-only memory
-                let _staging = self.create_staging_buffer(buffer.size)?;
-                self.upload_data(&_staging, data)?;
-                // Would need command buffer to copy from staging to final buffer
-                // This is simplified - full implementation would handle the copy
+                return Err(TensorMatchingError::VulkanError(ash::vk::Result::ERROR_MEMORY_MAP_FAILED));
             }
         }
         Ok(())
@@ -224,18 +219,13 @@ impl VulkanMemoryManager {
     /// Copy data from GPU buffer to host memory
     pub fn device_to_host<T: Copy>(&self, buffer: &VulkanBuffer, data: &mut [T]) -> Result<()> {
         if let Some(allocation) = &buffer.allocation {
-            // For now, just check if mapped pointer exists
             if allocation.mapped_ptr().is_some() {
                 unsafe {
                     let mapped_ptr = allocation.mapped_ptr().unwrap().as_ptr() as *const T;
                     std::ptr::copy_nonoverlapping(mapped_ptr, data.as_mut_ptr(), data.len());
                 }
             } else {
-                // Need staging buffer for GPU-only memory
-                let _staging = self.create_staging_buffer(buffer.size)?;
-                // Would need command buffer to copy from GPU buffer to staging buffer
-                // Then copy from staging buffer to host data
-                // This is simplified - full implementation would handle the copy
+                return Err(TensorMatchingError::VulkanError(ash::vk::Result::ERROR_MEMORY_MAP_FAILED));
             }
         }
         Ok(())

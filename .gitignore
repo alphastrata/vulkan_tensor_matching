@@ -1,2 +1,5 @@
 target
-.garbage
+*.log
+*.png
+*.jpg
+*.jpeg

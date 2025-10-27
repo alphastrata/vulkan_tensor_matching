@@ -27,6 +27,43 @@ layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 // Shared memory for caching rotated values
 shared float rotated_cache[16][16];
 
+float getRotatedIntensity(uint x, uint y, float angle, float centre_x, float centre_y) {
+    // Transform coordinates to centre
+    float dx = float(x) - centre_x;
+    float dy = float(y) - centre_y;
+
+    // Apply rotation
+    float cos_a = cos(angle);
+    float sin_a = sin(angle);
+    float rx = dx * cos_a - dy * sin_a + centre_x;
+    float ry = dx * sin_a + dy * cos_a + centre_y;
+
+    // Bounds check
+    if (rx < 0.0 || rx >= float(params.width - 1) ||
+        ry < 0.0 || ry >= float(params.height - 1)) {
+        return 0.0;
+    }
+
+    // Bilinear interpolation
+    uint x0 = uint(floor(rx));
+    uint y0 = uint(floor(ry));
+    uint x1 = min(x0 + 1, params.width - 1);
+    uint y1 = min(y0 + 1, params.height - 1);
+
+    float fx = rx - float(x0);
+    float fy = ry - float(y0);
+
+    float i00 = image_data[y0 * params.width + x0];
+    float i10 = image_data[y0 * params.width + x1];
+    float i01 = image_data[y1 * params.width + x0];
+    float i11 = image_data[y1 * params.width + x1];
+
+    float i0 = mix(i00, i10, fx);
+    float i1 = mix(i01, i11, fx);
+
+    return mix(i0, i1, fy);
+}
+
 void main() {
     uvec3 global_id = gl_GlobalInvocationID;
     uvec3 local_id = gl_LocalInvocationID;
@@ -79,41 +116,4 @@ void main() {
 
     // Store result
     tensor_field[pixel_idx] = accumulated_tensor;
-}
-
-float getRotatedIntensity(uint x, uint y, float angle, float centre_x, float centre_y) {
-    // Transform coordinates to centre
-    float dx = float(x) - centre_x;
-    float dy = float(y) - centre_y;
-
-    // Apply rotation
-    float cos_a = cos(angle);
-    float sin_a = sin(angle);
-    float rx = dx * cos_a - dy * sin_a + centre_x;
-    float ry = dx * sin_a + dy * cos_a + centre_y;
-
-    // Bounds check
-    if (rx < 0.0 || rx >= float(params.width - 1) ||
-        ry < 0.0 || ry >= float(params.height - 1)) {
-        return 0.0;
-    }
-
-    // Bilinear interpolation
-    uint x0 = uint(floor(rx));
-    uint y0 = uint(floor(ry));
-    uint x1 = min(x0 + 1, params.width - 1);
-    uint y1 = min(y0 + 1, params.height - 1);
-
-    float fx = rx - float(x0);
-    float fy = ry - float(y0);
-
-    float i00 = image_data[y0 * params.width + x0];
-    float i10 = image_data[y0 * params.width + x1];
-    float i01 = image_data[y1 * params.width + x0];
-    float i11 = image_data[y1 * params.width + x1];
-
-    float i0 = mix(i00, i10, fx);
-    float i1 = mix(i01, i11, fx);
-
-    return mix(i0, i1, fy);
 }

@@ -5,6 +5,10 @@ use criterion::{criterion_group, criterion_main, Criterion};
 use vulkan_tensor_matching::{ImageData, VulkanTensorMatcher};
 
 fn benchmark_vulkan_template_matching(c: &mut Criterion) {
+    // Configure criterion with smaller sample size
+    let mut group = c.benchmark_group("vulkan_template_matching");
+    group.sample_size(10);
+    
     // Load test images
     let target_path = "test_assets/lenna.png";
     let template_path = "test_assets/templates/test1.png";
@@ -16,7 +20,7 @@ fn benchmark_vulkan_template_matching(c: &mut Criterion) {
         // Create Vulkan tensor matcher once outside the benchmark
         let matcher = VulkanTensorMatcher::new().expect("Failed to create VulkanTensorMatcher");
         
-        c.bench_function("vulkan_template_matching_lenna_test1", |b| {
+        group.bench_function("vulkan_template_matching_lenna_test1", |b| {
             b.iter(|| {
                 let _matches = matcher.match_template(
                     &target_image,
@@ -29,6 +33,8 @@ fn benchmark_vulkan_template_matching(c: &mut Criterion) {
     } else {
         println!("Test assets not found, skipping Vulkan benchmark");
     }
+    
+    group.finish();
 }
 
 criterion_group!(benches, benchmark_vulkan_template_matching);
