@@ -4,7 +4,7 @@
 //! with the tensorial template matching approach.
 
 use vulkan_tensor_matching::{ImageData, image_data_to_rgb_image};
-use vulkan_tensor_matching::image::annotate_image_with_matches;
+use vulkan_tensor_matching::image::{annotate_image_with_matches, save_debug_output};
 use imageproc::template_matching::{match_template, MatchTemplateMethod};
 use image::{GrayImage, RgbImage};
 use std::time::Instant;
@@ -144,23 +144,14 @@ fn traditional_template_matching(
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    println!("CPU Template Matching Example (Traditional Approach)");
-    println!("==================================================");
-    println!("Implements traditional rotation-sampling template matching for comparison");
-    
     // Load the target image (lenna.png) and template (test1.png)
     let target_path = "test_assets/lenna.png";
     let template_path = "test_assets/templates/test1.png";
     
-    println!("\n1. Loading images...");
     let target_image = ImageData::from_file(target_path)?;
     let template_image = ImageData::from_file(template_path)?;
     
-    println!("   Target image: {}x{}", target_image.width, target_image.height);
-    println!("   Template image: {}x{}", template_image.width, template_image.height);
-    
     // Perform traditional template matching with rotation sampling
-    println!("\n2. Performing traditional template matching with rotation sampling...");
     let start_time = Instant::now();
     let matches = traditional_template_matching(
         &target_image,
@@ -171,17 +162,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     )?;
     let elapsed_time = start_time.elapsed();
     
-    println!("   ✅ Traditional template matching completed in {:.3}ms", elapsed_time.as_millis());
-    println!("   Found {} matches", matches.len());
-    
-    // Display matches
-    for (i, m) in matches.iter().enumerate() {
-        println!("   Match {}: ({}, {}) correlation: {:.3}, rotation: {:.1}°", 
-                i+1, m.x, m.y, m.correlation, m.rotation_angle.to_degrees());
-    }
-    
     // Annotate image with matches
-    println!("\n3. Annotating image with matches...");
     let mut annotated_image: RgbImage = image_data_to_rgb_image(&target_image);
     annotate_image_with_matches(
         &mut annotated_image,
@@ -190,16 +171,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         template_image.height
     )?;
     
-    // Save annotated image
+    // Save annotated image with debug output
     let output_path = "cpu_matches_annotated.png";
-    annotated_image.save(output_path)?;
-    println!("   Annotated image saved to: {}", output_path);
     
-    println!("\n✅ CPU template matching demo completed successfully!");
-    println!("\nComparison with tensorial approach:");
-    println!("- Traditional approach: {} rotations sampled", 36);
-    println!("- Time taken: {:.3}ms", elapsed_time.as_millis());
-    println!("- Matches found: {}", matches.len());
+    save_debug_output(
+        &annotated_image,
+        output_path,
+        matches.len(),
+        elapsed_time, // Use the existing elapsed_time variable
+        "CPU Template Matching (Traditional Approach)"
+    )?;
     
     Ok(())
 }

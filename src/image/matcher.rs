@@ -55,17 +55,13 @@ impl VulkanTensorMatcher {
             vulkan_device.physical_device,
         )?;
 
-        // ---------- Store device and compute queue directly ----------
         let device = vulkan_device.device.clone();
         let compute_queue = vulkan_device.compute_queue;
 
-        // ---------- Compute command pool ----------
         let compute_command_pool = Self::create_command_pool(&vulkan_device)?;
 
-        // ---------- Descriptor set layout ----------
         let descriptor_set_layout = Self::create_descriptor_set_layout(&vulkan_device.device)?;
 
-        // ---------- Descriptor pool ----------
         let descriptor_pool_sizes = [vk::DescriptorPoolSize {
             ty: vk::DescriptorType::STORAGE_BUFFER,
             descriptor_count: 3,
@@ -79,7 +75,6 @@ impl VulkanTensorMatcher {
                 .create_descriptor_pool(&descriptor_pool_info, None)?
         };
 
-        // ---------- Descriptor set ----------
         let set_layouts = [descriptor_set_layout];
         let descriptor_set_allocate_info = vk::DescriptorSetAllocateInfo::default()
             .descriptor_pool(descriptor_pool)
@@ -91,7 +86,6 @@ impl VulkanTensorMatcher {
         };
         let descriptor_set = descriptor_sets[0];
 
-        // ---------- Pipeline layout ----------
         let set_layouts = [descriptor_set_layout];
         let pipeline_layout_info =
             vk::PipelineLayoutCreateInfo::default().set_layouts(&set_layouts);

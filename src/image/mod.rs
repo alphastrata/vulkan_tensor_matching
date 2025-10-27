@@ -8,6 +8,7 @@ use image::{Rgb, RgbImage};
 use imageproc::drawing::{draw_hollow_rect_mut, draw_text_mut};
 use imageproc::rect::Rect;
 use crate::image::matcher::TemplateMatch;
+use std::path::Path;
 
 /// Define a consistent colour palette for debugging annotations
 pub struct DebugColors;
@@ -139,6 +140,44 @@ pub fn annotate_image_with_tensor_matches(
     }
     
     Ok(())
+}
+
+/// Helper function to save debug output regardless of configuration.
+/// This function always saves the debug output image and provides logging.
+pub fn save_debug_output<P: AsRef<Path>>(
+    image: &RgbImage,
+    filename: P,
+    matches_count: usize,
+    processing_time: std::time::Duration,
+    methodology: &str,
+) -> crate::error::Result<()> {
+    image.save(filename)?;
+    log::info!(
+        "Debug output saved: {} with {} matches. Processing time: {:.3}ms, Method: {}", 
+        filename.as_ref().display(), 
+        matches_count, 
+        processing_time.as_millis() as f64 + processing_time.subsec_nanos() as f64 * 1e-6,
+        methodology
+    );
+    
+    Ok(())
+}
+
+/// Helper function to conditionally save debug output based on a boolean flag.
+/// This allows tests to check the DEBUG_OUTPUT constant and decide whether to save.
+pub fn save_debug_output_if_enabled<P: AsRef<Path>>(
+    enabled: bool,
+    image: &RgbImage,
+    filename: P,
+    matches_count: usize,
+    processing_time: std::time::Duration,
+    methodology: &str,
+) -> crate::error::Result<()> {
+    if enabled {
+        save_debug_output(image, filename, matches_count, processing_time, methodology)
+    } else {
+        Ok(())
+    }
 }
 
 /// Convert ImageData to RgbImage for visualization

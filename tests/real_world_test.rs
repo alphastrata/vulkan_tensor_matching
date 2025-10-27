@@ -1,6 +1,13 @@
-use vulkan_tensor_matching::ImageData;
+use vulkan_tensor_matching::{ImageData, image_data_to_rgb_image};
+use vulkan_tensor_matching::image::{annotate_image_with_matches, save_debug_output_if_enabled};
+use image::{RgbImage};
+use std::time::Instant;
 
-mod test_common;
+// Import the DEBUG_OUTPUT constant from the test configuration
+mod test_config {
+    include!("../tests/mod.rs");
+}
+use test_config::DEBUG_OUTPUT;
 
 // Simple correlation calculation for testing purposes
 fn calculate_correlation(
@@ -137,6 +144,46 @@ fn test_real_world_template_matching() {
             }
         }
 
+        // Create mock matches based on best correlation found
+        let mock_matches = if best_correlation > 0.0 {
+            vec![vulkan_tensor_matching::image::matcher::TemplateMatch {
+                x: best_x,
+                y: best_y,
+                correlation: best_correlation,
+                rotation_angle: 0.0,
+                confidence: best_correlation,
+            }]
+        } else {
+            vec![]
+        };
+
+        // If we have a test image loaded, create annotated debug output
+        if std::path::Path::new(target_path).exists() && std::path::Path::new(template_path).exists() {
+            let target_image = ImageData::from_file(target_path).unwrap();
+            let mut annotated_image: RgbImage = image_data_to_rgb_image(&target_image);
+            
+            // Annotate the image with matches
+            annotate_image_with_matches(
+                &mut annotated_image,
+                &mock_matches,
+                template_image.width,
+                template_image.height
+            ).unwrap();
+
+            // Save debug output if enabled
+            let start_time = Instant::now();
+            let elapsed_time = start_time.elapsed();
+            
+            save_debug_output_if_enabled(
+                DEBUG_OUTPUT,
+                &annotated_image,
+                "real_world_test_debug.png",
+                mock_matches.len(),
+                elapsed_time,
+                "Real world template matching test"
+            ).unwrap();
+        }
+
         println!(
             "Best match found at ({}, {}) with correlation {:.3}",
             best_x, best_y, best_correlation
@@ -145,7 +192,7 @@ fn test_real_world_template_matching() {
         // We should have found some correlation, even if not perfect
         assert!(best_correlation >= -1.0 && best_correlation <= 1.0); // Valid correlation value range
 
-        println!("✅ Real world template matching test completed");
+        println!("Real world template matching test completed");
     } else {
         println!("Test assets not found, skipping real world test");
     }

@@ -5,6 +5,12 @@ Based on this [Tensor-based template matching paper](https://arxiv.org/abs/2408.
 
 I have done my very best to faithfully interpret the parper and its algorithms here using Vulkan (Not an API I am super familiar with, so feedback is most welcome).
 
+The `examples` all save their output, hopefully the text that they slap on is sufficently informative.
+
+The `tests` can do the same, if you toggle on the `DEBUG_OUTPUT` `const`.
+
+I say 'allegedly' above, but in truth the implementation is _quite_ fast, especially when compared to the cpu implementation from `imageproc` (Which is a great create, I'm not throwing any shade).
+
 ## Usage:
 
 ### 1. Loading Images
