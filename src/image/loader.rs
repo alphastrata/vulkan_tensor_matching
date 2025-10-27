@@ -21,6 +21,9 @@ pub enum MatchTemplateMethod {
     CrossCorrelationNormalised,
 }
 
+/// Represents an extreme value (min/max) and its location (value, (x, y))
+pub type Extreme = (f32, (u32, u32));
+
 #[derive(Debug, Clone)]
 pub struct ImageData {
     pub data: Vec<f32>,
@@ -258,7 +261,7 @@ impl ImageData {
 
     /// Finds the largest and smallest values in an image and their locations.
     /// If there are multiple such values then the lexicographically smallest is returned.
-    pub fn find_extremes(&self) -> ((f32, (u32, u32)), (f32, (u32, u32))) {
+    pub fn find_extremes(&self) -> (Extreme, Extreme) {
         let mut max_val = f32::NEG_INFINITY;
         let mut min_val = f32::INFINITY;
         let mut max_pos = (0u32, 0u32);
@@ -459,7 +462,7 @@ impl ImageData {
 }
 
 // Public functions that mirror imageproc functionality
-pub fn find_extremes(image: &ImageData) -> ((f32, (u32, u32)), (f32, (u32, u32))) {
+pub fn find_extremes(image: &ImageData) -> (Extreme, Extreme) {
     image.find_extremes()
 }
 
