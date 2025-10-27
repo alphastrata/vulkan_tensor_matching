@@ -149,8 +149,8 @@ impl TensorField2D {
         let mut total_intensity = 0.0;
 
         // Process each pixel
-        for y in 0..height {
-            for x in 0..width {
+        (0..height).flat_map(|y| (0..width).map(move |x| (y, x)))
+            .for_each(|(y, x)| {
                 let pixel_idx = (y * width + x) as usize;
                 let base_intensity = normalised_template[pixel_idx];
                 total_intensity += base_intensity;
@@ -174,8 +174,7 @@ impl TensorField2D {
 
                 // Normalise by number of samples
                 tensors[pixel_idx] = accumulated_tensor.scale(1.0 / num_angles as f32);
-            }
-        }
+            });
 
         Self {
             tensors,

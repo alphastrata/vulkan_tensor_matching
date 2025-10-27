@@ -191,8 +191,8 @@ impl ImageData {
         let original_data = self.data.clone();
 
         // Horizontal pass
-        for y in 0..self.height {
-            for x in 0..self.width {
+        (0..self.height).flat_map(|y| (0..self.width).map(move |x| (y, x)))
+            .for_each(|(y, x)| {
                 let mut sum = 0.0;
                 let mut weight_sum = 0.0;
 
@@ -205,14 +205,13 @@ impl ImageData {
                 }
 
                 self.data[y as usize * self.width as usize + x as usize] = sum / weight_sum;
-            }
-        }
+            });
 
         let horizontal_result = self.data.clone();
 
         // Vertical pass
-        for y in 0..self.height {
-            for x in 0..self.width {
+        (0..self.height).flat_map(|y| (0..self.width).map(move |x| (y, x)))
+            .for_each(|(y, x)| {
                 let mut sum = 0.0;
                 let mut weight_sum = 0.0;
 
@@ -225,8 +224,7 @@ impl ImageData {
                 }
 
                 self.data[y as usize * self.width as usize + x as usize] = sum / weight_sum;
-            }
-        }
+            });
 
         Ok(())
     }

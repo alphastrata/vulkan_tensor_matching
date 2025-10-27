@@ -23,8 +23,8 @@ pub fn generate_soft_mask(width: u32, height: u32, inner_radius: f32, outer_radi
     let centre_x = width as f32 / 2.0;
     let centre_y = height as f32 / 2.0;
     
-    for y in 0..height {
-        for x in 0..width {
+    (0..height).flat_map(|y| (0..width).map(move |x| (y, x)))
+        .for_each(|(y, x)| {
             let dx = x as f32 - centre_x;
             let dy = y as f32 - centre_y;
             let dist = (dx * dx + dy * dy).sqrt();
@@ -40,8 +40,7 @@ pub fn generate_soft_mask(width: u32, height: u32, inner_radius: f32, outer_radi
             };
             
             mask[(y * width + x) as usize] = value;
-        }
-    }
+        });
     
     mask
 }
@@ -55,16 +54,15 @@ fn apply_separable_filter_1d(data: &[f32], width: u32, height: u32, a: f32) -> V
     let mut result = vec![0.0; data.len()];
     
     // Apply horizontally
-    for y in 0..height {
-        for x in 0..width {
+    (0..height).flat_map(|y| (0..width).map(move |x| (y, x)))
+        .for_each(|(y, x)| {
             let mut sum = 0.0;
             for k in 0..3 {
                 let src_x = (x as i32 + k as i32 - 1).max(0).min(width as i32 - 1) as usize;
                 sum += data[(y * width + src_x as u32) as usize] * kernel[k];
             }
             result[(y * width + x) as usize] = sum;
-        }
-    }
+        });
     
     // Apply vertically
     let mut final_result = vec![0.0; data.len()];
