@@ -47,7 +47,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 output_path,
                 matches.len(),
                 elapsed_time, // Use the existing elapsed_time variable
-                "Pure Vulkan Template Matching"
+                "Pure Vulkan Template Matching",
+                None  // Use default config
             )?;
         }
         Err(_e) => {
