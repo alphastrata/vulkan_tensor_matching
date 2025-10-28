@@ -17,10 +17,13 @@ I say 'allegedly' above, but in truth the implementation is _quite_ fast, especi
 ```rust
 use vulkan_tensor_matching::ImageData;
 
-// Load target image from disk
-let target = ImageData::from_file("test.png")?;
+// Load target image from disk (e.g., lenna.png)
+let target = ImageData::from_file("test_assets/lenna.png")?;
 
-// Extract template from region of interest
+// Load template from disk (e.g., test1.png or test2.png)
+let template = ImageData::from_file("test_assets/templates/test1.png")?;
+
+// Or extract template from region of interest
 let template = ImageData::extract_region(&target, 100, 100, 50, 50)?;
 ```
 
@@ -88,6 +91,22 @@ Pollster is the default.
 - **Pollster** (default): Simple, lightweight async executor designed for applications that don't need a full async runtime
 - **Tokio**: Full-featured async runtime with extensive ecosystem and advanced features
 - **Smol**: Lightweight async runtime focused on simplicity and performance
+
+## Examples
+
+The repository includes several examples demonstrating different approaches to template matching:
+
+- **`lenna_template_matching`**: CPU-based template matching using the `imageproc` crate with traditional rotation-sampling approach (uses `lenna.png` and `test1.png`)
+- **`lenna_vulkan_matching`**: Pure Vulkan-accelerated template matching (uses `lenna.png` and `test1.png`)
+- **`tensorial_template_matching`**: Full tensorial template matching implementation using tensor mathematics (uses `lenna.png` and `test2.png`)
+- **`multi_template_matching`**: Example showing how to process multiple templates (`test1.png` and `test2.png`) against the same target image (`lenna.png`)
+
+Run any example with:
+```bash
+cargo run --example <example_name>
+```
+
+All examples save annotated output images showing the detected matches.
 
 ## Performance Benefits
 <!-- #TODO  Criterion Graphs and so on... -->

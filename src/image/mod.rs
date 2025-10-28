@@ -52,27 +52,46 @@ pub fn annotate_image_with_matches(
             DebugColors::WEAK
         };
 
-        // Calculate the bounding box
-        let half_width = template_width / 2;
-        let half_height = template_height / 2;
+        // Calculate the bounding box (centered on the match coordinates)
+        let half_width = if template_width > 0 { template_width / 2 } else { 15 };
+        let half_height = if template_height > 0 { template_height / 2 } else { 15 };
         let x1 = (m.x.saturating_sub(half_width)) as i32;
         let y1 = (m.y.saturating_sub(half_height)) as i32;
         let x2 = (m.x + half_width) as i32;
         let y2 = (m.y + half_height) as i32;
 
-        // Draw the bounding box
+        // Draw a more prominent bounding box with center indicator
         let rect = Rect::at(x1, y1).of_size((x2 - x1) as u32, (y2 - y1) as u32);
         draw_hollow_rect_mut(image, rect, colour);
+        
+        // Add center crosshairs for precise location identification
+        let center_x = m.x as i32;
+        let center_y = m.y as i32;
+        
+        // Draw small crosshair at center
+        let cross_size = 8.min(image.width().min(image.height()) as i32 / 4); // Ensure it fits
+        for dx in -cross_size..=cross_size {
+            let x = center_x + dx;
+            if x >= 0 && x < image.width() as i32 {
+                image.put_pixel(x as u32, center_y as u32, colour);
+            }
+        }
+        for dy in -cross_size..=cross_size {
+            let y = center_y + dy;
+            if y >= 0 && y < image.height() as i32 {
+                image.put_pixel(center_x as u32, y as u32, colour);
+            }
+        }
 
         // Create text label with match information
-        let text = format!("T{}: {:.2}", index + 1, m.correlation);
+        let text = format!("T{}: ({}, {}) corr: {:.2}", index + 1, m.x, m.y, m.correlation);
 
         // Draw the text label above the bounding box
         draw_text_mut(
             image,
             DebugColors::TEXT,
-            x1,
-            y1 - 20, // Position text above the box
+            (x1 - 10).max(0) as i32, // Position text to the left of the box with some margin
+            (y1 - 25).max(0) as i32, // Position text above the box with more margin
             scale,
             &font,
             &text,
@@ -109,27 +128,46 @@ pub fn annotate_image_with_tensor_matches(
             DebugColors::WEAK
         };
 
-        // Calculate the bounding box
-        let half_width = template_width / 2;
-        let half_height = template_height / 2;
+        // Calculate the bounding box (centered on the match coordinates)
+        let half_width = if template_width > 0 { template_width / 2 } else { 15 };
+        let half_height = if template_height > 0 { template_height / 2 } else { 15 };
         let x1 = (m.x.saturating_sub(half_width)) as i32;
         let y1 = (m.y.saturating_sub(half_height)) as i32;
         let x2 = (m.x + half_width) as i32;
         let y2 = (m.y + half_height) as i32;
 
-        // Draw the bounding box
+        // Draw a more prominent bounding box with center indicator
         let rect = Rect::at(x1, y1).of_size((x2 - x1) as u32, (y2 - y1) as u32);
         draw_hollow_rect_mut(image, rect, colour);
+        
+        // Add center crosshairs for precise location identification
+        let center_x = m.x as i32;
+        let center_y = m.y as i32;
+        
+        // Draw small crosshair at center
+        let cross_size = 8.min(image.width().min(image.height()) as i32 / 4); // Ensure it fits
+        for dx in -cross_size..=cross_size {
+            let x = center_x + dx;
+            if x >= 0 && x < image.width() as i32 {
+                image.put_pixel(x as u32, center_y as u32, colour);
+            }
+        }
+        for dy in -cross_size..=cross_size {
+            let y = center_y + dy;
+            if y >= 0 && y < image.height() as i32 {
+                image.put_pixel(center_x as u32, y as u32, colour);
+            }
+        }
 
         // Create text label with match information including rotation
-        let text = format!("T{}: {:.2} @ {:.1}°", index + 1, m.correlation, m.rotation_angle.to_degrees());
+        let text = format!("T{}: ({}, {}) corr: {:.2} @ {:.1}°", index + 1, m.x, m.y, m.correlation, m.rotation_angle.to_degrees());
 
         // Draw the text label above the bounding box
         draw_text_mut(
             image,
             DebugColors::TEXT,
-            x1,
-            y1 - 20, // Position text above the box
+            (x1 - 10).max(0) as i32, // Position text to the left of the box with some margin
+            (y1 - 25).max(0) as i32, // Position text above the box with more margin
             scale,
             &font,
             &text,
