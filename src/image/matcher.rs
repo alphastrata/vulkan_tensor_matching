@@ -193,22 +193,13 @@ impl VulkanTensorMatcher {
         }
 
         // ---------- Create device buffers ----------
+        debug!("Creating target buffer...");
         let target_buffer = self.memory_manager.create_image_buffer(
             target_image.width,
             target_image.height,
             1, // Assuming grayscale image
         )?;
-        let _template_buffer = self.memory_manager.create_image_buffer(
-            template_image.width,
-            template_image.height,
-            1, // Assuming grayscale image
-        )?;
-        let _result_buffer = self.memory_manager.create_tensor_buffer(
-            out_size,
-            vk::BufferUsageFlags::STORAGE_BUFFER,
-            gpu_allocator::MemoryLocation::CpuToGpu,
-            "Result Buffer",
-        )?;
+        debug!("Target buffer created");
 
         debug!("Creating template buffer...");
         let template_buffer = self.memory_manager.create_image_buffer(
@@ -222,7 +213,7 @@ impl VulkanTensorMatcher {
         let result_buffer = self.memory_manager.create_tensor_buffer(
             out_size,
             vk::BufferUsageFlags::STORAGE_BUFFER,
-            gpu_allocator::MemoryLocation::CpuToGpu,
+            gpu_allocator::MemoryLocation::GpuToCpu, // Need to read results back from GPU
             "Result Buffer",
         )?;
         debug!("Result buffer created");
@@ -337,10 +328,16 @@ impl VulkanTensorMatcher {
                 bytemuck::bytes_of(&pc),
             );
 
-            debug!("Dispatching compute shader with dimensions: {}x{}x1", out_width, out_height);
+            // Calculate number of workgroups needed (rounding up)
+            let workgroup_size = 16; // From shader layout(local_size_x = 16, local_size_y = 16)
+            let num_workgroups_x = (out_width + workgroup_size - 1) / workgroup_size;
+            let num_workgroups_y = (out_height + workgroup_size - 1) / workgroup_size;
+            
+            debug!("Dispatching compute shader with dimensions: {}x{}x1 (workgroups: {}x{})", 
+                   out_width, out_height, num_workgroups_x, num_workgroups_y);
 
             self.device
-                .cmd_dispatch(cmd_buffer, out_width, out_height, 1);
+                .cmd_dispatch(cmd_buffer, num_workgroups_x, num_workgroups_y, 1);
 
             debug!("Compute shader dispatched");
 
@@ -349,18 +346,30 @@ impl VulkanTensorMatcher {
 
         // ---------- Submit ----------
         debug!("Submitting command buffer...");
+        
+        // Create a fence for synchronization
+        let fence = unsafe {
+            self.device.create_fence(&vk::FenceCreateInfo::default(), None)?
+        };
+        
         let command_buffers = [cmd_buffer];
         let submit_info = vk::SubmitInfo::default().command_buffers(&command_buffers);
         unsafe {
             self.device.queue_submit(
                 self.compute_queue,
                 &[submit_info],
-                vk::Fence::null(),
+                fence,
             )?;
             debug!("Command buffer submitted, waiting for completion...");
-            self.device
-                .queue_wait_idle(self.compute_queue)?;
+            
+            // Wait for the fence instead of queue_wait_idle
+            self.device.wait_for_fences(&[fence], true, u64::MAX)?;
             debug!("Command buffer completed");
+        }
+        
+        // Clean up the fence
+        unsafe {
+            self.device.destroy_fence(fence, None);
         }
 
         // ---------- Read back results ----------

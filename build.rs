@@ -27,17 +27,17 @@ fn main() {
 
     // Try to compile shaders, but don't fail if shaderc is not available
     match shaderc::Compiler::new() {
-        Some(compiler) => {
+        Ok(compiler) => {
             println!("Compiling shaders...");
             // Compile the main correlation shader
             compile_shader(&compiler, "src/shader/corr.comp", "corr.spv");
 
             // Compile the tensorial shaders
-            compile_shader(&compiler, "shaders/tensor_generation.comp", "tensor_generation_full.spv");
-            compile_shader(&compiler, "shaders/correlation.comp", "tensorial_correlation.spv");
-            compile_shader(&compiler, "shaders/peak_detection.comp", "tensorial_peak_detection.spv");
+            compile_shader(&compiler, "src/shader/tensor_generation_full.comp", "tensor_generation_full.spv");
+            compile_shader(&compiler, "src/shader/tensorial_correlation.comp", "tensorial_correlation.spv");
+            compile_shader(&compiler, "src/shader/tensorial_peak_detection.comp", "tensorial_peak_detection.spv");
         }
-        None => {
+        Err(_) => {
             println!("cargo:warning=shaderc not available, creating dummy shader files");
             // Create dummy files so the build doesn't fail
             let out_dir = env::var("OUT_DIR").expect("OUT_DIR not set");

@@ -6,16 +6,8 @@ authors = ["jer, <alphastrata@gmail.com>"]
 description = "High-performance rotation-invariant template matching library using Vulkan compute shaders and tensor mathematics for GPU-accelerated image processing"
 
 [[example]]
-name = "lenna_template_matching"
-path = "examples/lenna_template_matching.rs"
-
-[[example]]
 name = "lenna_vulkan_matching"
 path = "examples/lenna_vulkan_matching.rs"
-
-[[example]]
-name = "tensorial_template_matching"
-path = "examples/tensorial_template_matching.rs"
 
 [[bench]]
 name = "cpu_template_matching"
@@ -34,8 +26,8 @@ image = "0.25"
 bytemuck = { version = "1.19", features = ["derive"] }
 nalgebra = "0.34"
 rayon = "1.10"
-thiserror = "1.0"
-memmap2 = "0.9"
+thiserror = "2.0.17"
+memmap2 = "0.9.9"
 gpu-allocator = { version = "0.28", features = ["vulkan"] }
 log = "0.4"
 env_logger = "0.11"
@@ -50,11 +42,11 @@ smol = { version = "2.0", optional = true }
 
 
 [build-dependencies]
-shaderc = "0.8"
+shaderc = "0.10.1"
 walkdir = "2.4"
 
 [dev-dependencies]
-criterion = "0.5"
+criterion = "0.7.0"
 test-case = "3.3"
 image = "0.25"
 
