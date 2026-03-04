@@ -7,17 +7,24 @@ I have done my very best to faithfully interpret the parper and its algorithms h
 
 I say 'allegedly' above, but in truth the implementation is _quite_ fast, especially when compared to the cpu implementation from `imageproc` (Which is a great create, I'm not throwing any shade).
 
+This is **NOT** as well tested as the things it compares to, i.e imageproc or opencv -- so if you're looking for something extremely robust, this is not for you.
+
 ## Usage:
+
+### 0. Via Python
+```py
+# todo
+```
 
 ### 1. Loading Images
 ```rust
 use vulkan_tensor_matching::ImageData;
 
 // Load target image from disk (e.g., lenna.png)
-let target = ImageData::from_file("test_assets/lenna.png")?;
+let target = ImageData::from_file("test_data/lenna.png")?;
 
 // Load template from disk (e.g., test1.png or test2.png)
-let template = ImageData::from_file("test_assets/templates/test1.png")?;
+let template = ImageData::from_file("test_data/templates/test1.png")?;
 
 // Or extract template from region of interest
 let template = ImageData::extract_region(&target, 100, 100, 50, 50)?;
@@ -87,7 +94,7 @@ cargo run --example <example_name>
 | Implementation | Average Time | Notes |
 |---------------|-------------|-------|
 | CPU (Rust) | ~725 ms | imageproc crate |
-| GPU (Rust/Vulkan) | ~2.12 ms | Custom Vulkan implementation |
+| GPU (Rust/Vulkan) | ~2.12 ms | _this repo_|
 | CPU (Python/OpenCV) | ~4.87 ms | cv2.matchTemplate |
 
 ### Performance Comparison Scripts
@@ -100,6 +107,8 @@ uv venv
 source .venv/bin/activate
 uv pip install opencv-python numpy pandas seaborn
 python bench.py
+
+# or just uv run bench.py and I think `uv` will pull everything etc...
 ```
 
 The scripts generate performance comparison plots in SVG format.
@@ -132,13 +141,9 @@ just test
 ```
 
 **Platform Support:**
-- **Linux/Windows**: Full Vulkan support
-- **macOS**: Limited MoltenVK support - Vulkan tests may fail
-
-**Requirements:**
-- Vulkan SDK installed
-- GPU with Vulkan support
-- Verify with: `vulkaninfo`
+_I have tested this on linux_,so... *ymmv!*
+- **Linux/Windows**: Full Vulkan support ??
+- **macOS**: Limited MoltenVK support - Vulkan tests may fail (I don't have a mac, PRs welcome)
 
 ## License
 MIT
