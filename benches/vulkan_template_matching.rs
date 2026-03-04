@@ -10,8 +10,8 @@ fn benchmark_vulkan_template_matching(c: &mut Criterion) {
     group.sample_size(10);
 
     // Load test images
-    let target_path = "test_assets/lenna.png";
-    let template_path = "test_assets/templates/test1.png";
+    let target_path = "test_data/lenna.png";
+    let template_path = "test_data/templates/test1.png";
 
     if std::path::Path::new(target_path).exists() && std::path::Path::new(template_path).exists() {
         // Try to create Vulkan tensor matcher first, to detect if Vulkan is available

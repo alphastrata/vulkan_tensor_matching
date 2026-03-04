@@ -33,6 +33,16 @@ pub struct ImageData {
 }
 
 impl ImageData {
+    /// Create new ImageData from raw data
+    pub fn new(data: Vec<f32>, width: u32, height: u32, channels: u32) -> Self {
+        Self {
+            data,
+            width,
+            height,
+            channels,
+        }
+    }
+
     /// Load image from file and convert to normalised float data
     pub fn from_file<P: AsRef<Path>>(path: P) -> Result<Self> {
         let img = image::open(path)?;
@@ -379,40 +389,44 @@ impl ImageData {
                 score
             }
             MatchTemplateMethod::CrossCorrelationNormalized => {
-                let mut img_sum = 0.0f32;
-                let mut templ_sum = 0.0f32;
-                let mut img_sum_sq = 0.0f32;
-                let mut templ_sum_sq = 0.0f32;
-                let mut prod_sum = 0.0f32;
-
+                let n = (template.width * template.height) as f64;
+                
+                // 1. Calculate means
+                let mut img_sum = 0.0f64;
+                let mut templ_sum = 0.0f64;
                 for ty in 0..template.height {
                     for tx in 0..template.width {
-                        let img_idx = ((y + ty) * self.width + (x + tx)) as usize;
-                        let templ_idx = (ty * template.width + tx) as usize;
-
-                        let img_val = self.data[img_idx];
-                        let templ_val = template.data[templ_idx];
-
-                        img_sum += img_val;
-                        templ_sum += templ_val;
-                        img_sum_sq += img_val * img_val;
-                        templ_sum_sq += templ_val * templ_val;
-                        prod_sum += img_val * templ_val;
+                        img_sum += self.data[((y + ty) * self.width + (x + tx)) as usize] as f64;
+                        templ_sum += template.data[(ty * template.width + tx) as usize] as f64;
                     }
                 }
-
-                let n = (template.width * template.height) as f32;
                 let img_mean = img_sum / n;
                 let templ_mean = templ_sum / n;
 
-                let img_var = img_sum_sq / n - img_mean * img_mean;
-                let templ_var = templ_sum_sq / n - templ_mean * templ_mean;
+                // 2. Calculate variance and covariance using deviations from mean
+                let mut img_var_sum = 0.0f64;
+                let mut templ_var_sum = 0.0f64;
+                let mut cov_sum = 0.0f64;
 
-                let numerator = prod_sum / n - img_mean * templ_mean;
-                let denominator = (img_var * templ_var).sqrt();
+                for ty in 0..template.height {
+                    for tx in 0..template.width {
+                        let img_val = self.data[((y + ty) * self.width + (x + tx)) as usize] as f64;
+                        let templ_val = template.data[(ty * template.width + tx) as usize] as f64;
 
-                if denominator > 1e-6 {
-                    numerator / denominator
+                        let img_diff = img_val - img_mean;
+                        let templ_diff = templ_val - templ_mean;
+
+                        img_var_sum += img_diff * img_diff;
+                        templ_var_sum += templ_diff * templ_diff;
+                        cov_sum += img_diff * templ_diff;
+                    }
+                }
+
+                let denominator = (img_var_sum * templ_var_sum).sqrt();
+
+                if denominator > 1e-8 {
+                    let ncc = cov_sum / denominator;
+                    ncc.clamp(-1.0, 1.0) as f32
                 } else {
                     0.0
                 }

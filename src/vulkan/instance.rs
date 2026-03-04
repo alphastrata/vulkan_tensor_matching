@@ -89,7 +89,7 @@ impl VulkanInstance {
         });
 
         // Check for portability enumeration (needed on macOS)
-        let has_portability = available_extensions.iter().any(|ext| {
+        let _has_portability = available_extensions.iter().any(|ext| {
             let ext_name = unsafe { CStr::from_ptr(ext.extension_name.as_ptr()) };
             let matches = ext_name == vk::KHR_PORTABILITY_ENUMERATION_NAME;
             if matches {

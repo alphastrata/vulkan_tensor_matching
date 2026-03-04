@@ -56,5 +56,5 @@ pub use error::{Result, TensorMatchingError};
 pub use image::{
     annotate_image_with_matches, image_data_to_rgb_image, loader::ImageData,
     loader::MatchTemplateMethod, loader::TestShape, matcher::TemplateMatch,
-    matcher::VulkanTensorMatcher, tensor_matcher::TensorTemplateMatch,
+    tensor_matcher::{VulkanTensorMatcher, TensorTemplateMatch},
 };

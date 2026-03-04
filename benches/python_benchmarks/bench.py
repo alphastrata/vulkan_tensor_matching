@@ -165,8 +165,8 @@ def export_benchmark_csv(
 
 
 def main() -> None:
-    target_path = "../../test_assets/lenna.png"
-    template_path = "../../test_assets/templates/test1.png"
+    target_path = "../../test_data/lenna.png"
+    template_path = "../../test_data/templates/test1.png"
 
     if not os.path.exists(target_path) or not os.path.exists(template_path):
         return

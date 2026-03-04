@@ -28,7 +28,7 @@ from rust_python_lib import (
     match_template_cpu,
 )
 
-TEST_ASSETS_DIR = Path(__file__).parent.parent / "test_assets"
+TEST_ASSETS_DIR = Path(__file__).parent.parent / "test_data"
 
 
 def numpy_to_image_data(arr: np.ndarray) -> ImageData:
@@ -192,7 +192,10 @@ class TestVulkanGPU:
         """Create Vulkan matcher, skip if unavailable."""
         try:
             m = VulkanTensorMatcher()
-            return m
+            yield m
+            # Explicitly delete the matcher to ensure Vulkan cleanup
+            # happens before interpreter shutdown
+            del m
         except ValueError as e:
             pytest.skip(f"Vulkan unavailable: {e}")
 

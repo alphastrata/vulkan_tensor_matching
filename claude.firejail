@@ -1,0 +1,184 @@
+# ── 1. Base Security ──────────────────────────────────────────────
+# Prevent root access and capability abuse
+noroot
+nonewprivs
+caps.drop all
+# Allow memory syscalls needed for WebAssembly (qwen)
+# seccomp !mlock,!mmap,!mprotect,!brk
+seccomp
+
+# ── 2. Filesystem Isolation (The Important Part) ──────────────────
+# "whitelist" = Only these specific paths in /home are visible.
+# Everything else in /home (ssh keys, code, Photos) is HIDDEN.
+
+
+mkdir ${HOME}
+mkdir ${HOME}/.cargo
+mkdir ${HOME}/.claude
+mkdir ${HOME}/.local
+mkdir ${HOME}/.local/share
+mkdir ${HOME}/.local/share/nvm
+mkdir ${HOME}/.qwen
+mkdir ${HOME}/.rustup
+mkdir ${HOME}/code/rust/claude-contained
+mkdir ${HOME}/Downloads
+whitelist ${HOME}/code/monorepo/buck2/third_party
+whitelist ${HOME}/code/monorepo/golf/crates/geometry
+mkdir ${HOME}/code/rust
+mkdir ${HOME}/code/rust/vulkan_tensor_matching
+mkdir ${HOME}/code/rust/monorepo/golf/crates/geometry
+mkdir ${HOME}/code/rust/nvptx-intrinsics-play
+
+# --- Project Directory ---
+whitelist ${HOME}/.claude
+whitelist ${HOME}/.qwen
+whitelist ${HOME}/code/rust/claude-contained
+whitelist ${HOME}/code/rust/vulkan_tensor_matching
+whitelist ${HOME}/code/rust/nvptx-intrinsics-play
+whitelist ${HOME}/code/rust/monorepo/golf/crates/geometry
+whitelist ${HOME}/code/monorepo/buck2/third_party
+whitelist ${HOME}/code/monorepo/golf/crates/geometry
+
+# --- Vulkan SDK (local copy in project) ---
+whitelist ${HOME}/code/rust/vulkan_tensor_matching/vulkan_sdk
+env VULKAN_SDK=${HOME}/code/rust/vulkan_tensor_matching/vulkan_sdk
+
+# --- Shell & Config ---
+whitelist ${HOME}/.bashrc
+whitelist ${HOME}/.bash_profile
+whitelist ${HOME}/.profile
+
+# --- Rust Toolchain ---
+whitelist ${HOME}/.cargo
+whitelist ${HOME}/.rustup
+
+# --- Node / NVM Toolchain ---
+whitelist ${HOME}/.npm
+whitelist ${HOME}/.nvm
+whitelist ${HOME}/.local/share/nvm
+whitelist ${HOME}/.local/bin
+whitelist ${HOME}/.local/share/nvm/v24.9.0
+whitelist ${HOME}/.local/share/nvm/v24.9.0/bin
+whitelist ${HOME}/.local/share/nvm/v24.9.0/lib/node_modules
+
+# --- Python Toolchain ---
+whitelist ${HOME}/.local/lib/python*
+whitelist ${HOME}/.cache/pip
+
+# --- Local Binaries ---
+whitelist ${HOME}/.local/bin
+
+# --- Rust sccache ---
+whitelist ${HOME}/.cache/sccache
+
+# ── 3. System Paths ───────────────────────────────────────────────
+# Mount /usr as read-only for system libraries and compilers
+# This allows GCC, G++, Clang, Python, and Node to find libraries
+
+# Explicitly whitelist compiler toolchain
+whitelist /usr/bin/g++
+whitelist /usr/bin/gcc
+whitelist /usr/bin/c++
+whitelist /usr/bin/cc
+whitelist /usr/bin/clang
+whitelist /usr/bin/clang++
+whitelist /usr/bin/ld
+whitelist /usr/bin/as
+whitelist /usr/bin/ar
+whitelist /usr/bin/objcopy
+whitelist /usr/bin/objdump
+whitelist /usr/bin/strip
+whitelist /usr/bin/x86_64-linux-gnu-g++
+whitelist /usr/bin/x86_64-linux-gnu-gcc
+whitelist /usr/bin/x86_64-linux-gnu-g++-13
+whitelist /usr/bin/x86_64-linux-gnu-gcc-13
+whitelist /usr/bin/x86_64-linux-gnu-ld
+whitelist /usr/bin/x86_64-linux-gnu-gcc-ranlib
+whitelist /usr/bin/x86_64-linux-gnu-gcc-ar
+whitelist /usr/bin/x86_64-linux-gnu-gcc-nm
+whitelist /etc/alternatives/gcc
+whitelist /etc/alternatives/g++
+whitelist /etc/alternatives/c++
+whitelist /etc/alternatives/cc
+whitelist /usr/lib/llvm-16
+whitelist /usr/lib/llvm-18
+whitelist /usr/lib/llvm-20
+
+# Vulkan SDK (user-installed in Downloads)
+whitelist ${HOME}/Downloads/1.4.328.1
+env VULKAN_SDK=${HOME}/Downloads/1.4.328.1
+whitelist /usr/lib/x86_64-linux-gnu/libvulkan.so.1
+whitelist /usr/lib/x86_64-linux-gnu/libstdc++.so.6
+whitelist /usr/lib/x86_64-linux-gnu/libgcc_s.so.1
+whitelist /usr/lib/x86_64-linux-gnu/libc.so.6
+whitelist /usr/lib/x86_64-linux-gnu/libm.so.6
+whitelist /usr/lib/x86_64-linux-gnu/libdl.so.2
+whitelist /usr/lib/x86_64-linux-gnu/libpthread.so.0
+whitelist /usr/lib/x86_64-linux-gnu/librt.so.1
+whitelist /usr/lib/x86_64-linux-gnu/libvulkan_intel.so
+whitelist /usr/lib/x86_64-linux-gnu/libvulkan_radeon.so
+whitelist /usr/lib/x86_64-linux-gnu/libvulkan_lvp.so
+whitelist /usr/lib/x86_64-linux-gnu/libvulkan_intel_hasvk.so
+whitelist /usr/lib/x86_64-linux-gnu/libvulkan_asahi.so
+whitelist /usr/lib/x86_64-linux-gnu/libvulkan_nouveau.so
+whitelist /usr/lib/x86_64-linux-gnu/libvulkan_virtio.so
+whitelist /usr/lib/x86_64-linux-gnu/libvulkan_gfxstream.so
+whitelist /usr/include/vulkan
+whitelist /usr/share/vulkan
+
+# Keep /usr read-only for everything else
+
+# ── 4. /etc Configuration ─────────────────────────────────────────
+# Add apt directories to fix the warnings
+private-etc resolv.conf,hosts,ca-certificates,ssl,pki,alternatives,group,passwd,nsswitch.conf,gai.conf,ld.so.conf,ld.so.cache,os-release,login.defs,apt,apt/apt.conf.d,apt/sources.list.d,apt/trusted.gpg.d,dpkg,dpkg/origins,default,default/locale,environment
+
+# ── 5. Device & Network ───────────────────────────────────────────
+private-dev
+private-tmp
+disable-mnt
+
+# Allow network for downloading crates/packages
+# To block internet, uncomment:
+# net none
+
+# ── 6. Environment ────────────────────────────────────────────────
+# Set PATH explicitly to ensure NVM, Cargo, and local binaries are found
+# env PATH=${HOME}/.local/share/nvm/v24.9.0/bin:${HOME}/.cargo/bin:${HOME}/.local/bin:/usr/local/bin:/usr/bin:/bin
+env PATH=${HOME}/.local/share/nvm/v24.9.0/bin:${HOME}/.cargo/bin:${HOME}/.local/bin:/usr/local/bin:/usr/bin:/bin
+env NVM_DIR=${HOME}/.local/share/nvm
+
+# Set NVM_DIR to help Node find its stuff
+env NVM_DIR=${HOME}/.local/share/nvm
+
+# Give Node more memory for WebAssembly (qwen)
+env NODE_OPTIONS="--max-old-space-size=8192"
+
+# Block known secret variables just in case
+rmenv SSH_AUTH_SOCK
+rmenv GPG_AGENT_INFO
+rmenv AWS_ACCESS_KEY_ID
+rmenv AWS_SECRET_ACCESS_KEY
+rmenv AWS_SESSION_TOKEN
+rmenv GITLAB_TOKEN
+rmenv GITHUB_TOKEN
+rmenv ANTHROPIC_API_KEY
+
+# ── 7. Explicit Blacklists (Double Safety) ────────────────────────
+# Even though whitelisting /home hides these, we blacklist them
+# explicitly to prevent accidental exposure if configs change.
+blacklist ${HOME}/.ssh
+blacklist ${HOME}/.gnupg
+blacklist ${HOME}/.aws
+blacklist ${HOME}/.config/gcloud
+blacklist ${HOME}/.mozilla
+blacklist ${HOME}/Pictures
+blacklist ${HOME}/Music
+blacklist ${HOME}/Videos
+
+# ── 8. Resource Limits ────────────────────────────────────────────
+# Use hyphenated syntax (rlimit-<resource>) as required by Firejail 0.9.72
+# rlimit-as 17179869184     # 16GB address space for Wasm
+# rlimit-nofile 4096
+nosound
+no3d
+novideo

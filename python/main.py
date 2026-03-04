@@ -148,8 +148,8 @@ def main():
     print("\n5. Loading Image from File:")
     print("-" * 40)
 
-    test_assets = Path(__file__).parent.parent / "test_assets"
-    lenna_path = test_assets / "lenna.png"
+    test_data = Path(__file__).parent.parent / "test_data"
+    lenna_path = test_data / "lenna.png"
 
     if lenna_path.exists():
         lenna = ImageData.from_file(str(lenna_path))

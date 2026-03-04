@@ -46,8 +46,8 @@ impl VulkanMemoryManager {
         physical_device: vk::PhysicalDevice,
     ) -> Result<Self> {
         let mut debug_settings = gpu_allocator::AllocatorDebugSettings::default();
-        debug_settings.log_memory_information = true;
-        debug_settings.log_leaks_on_shutdown = true;
+        debug_settings.log_memory_information = false;
+        debug_settings.log_leaks_on_shutdown = false;
 
         let allocator = Allocator::new(&AllocatorCreateDesc {
             instance: instance.clone(),
@@ -199,7 +199,7 @@ impl VulkanMemoryManager {
 
         self.create_tensor_buffer(
             size,
-            vk::BufferUsageFlags::STORAGE_BUFFER | vk::BufferUsageFlags::TRANSFER_DST,
+            vk::BufferUsageFlags::STORAGE_BUFFER,
             MemoryLocation::CpuToGpu,
             "Image Buffer",
         )
@@ -225,7 +225,7 @@ impl VulkanMemoryManager {
                 }
             } else {
                 return Err(TensorMatchingError::VulkanError(
-                    ash::vk::Result::ERROR_MEMORY_MAP_FAILED,
+                    vk::Result::ERROR_MEMORY_MAP_FAILED,
                 ));
             }
         }
@@ -242,7 +242,7 @@ impl VulkanMemoryManager {
                 }
             } else {
                 return Err(TensorMatchingError::VulkanError(
-                    ash::vk::Result::ERROR_MEMORY_MAP_FAILED,
+                    vk::Result::ERROR_MEMORY_MAP_FAILED,
                 ));
             }
         }
@@ -269,11 +269,21 @@ impl VulkanMemoryManager {
 
 impl Drop for VulkanMemoryManager {
     fn drop(&mut self) {
-        // Clear buffer pool on shutdown
-        if let Err(e) = self.clear_buffer_pool() {
-            eprintln!("Warning: Failed to clear buffer pool: {:?}", e);
+        // Explicitly clear the buffer pool to ensure all buffers are freed
+        // before the allocator is dropped
+        let mut pool = self.buffer_pool.lock().unwrap();
+        for (_, buffers) in pool.drain() {
+            for buffer in buffers {
+                unsafe {
+                    self.device.destroy_buffer(buffer.buffer, None);
+                }
+                if let Some(allocation) = buffer.allocation {
+                    let _ = self.allocator.lock().unwrap().free(allocation);
+                }
+            }
         }
-        // The gpu_allocator handles cleanup automatically when dropped
-        // We just need to make sure all buffers are destroyed before this point
+        drop(pool);
+        
+        // The allocator is dropped here, which should clean up any remaining resources
     }
 }

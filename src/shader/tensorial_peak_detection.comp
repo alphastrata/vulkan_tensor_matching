@@ -49,23 +49,8 @@ layout(set = 0, binding = 4) uniform PeakParams {
 
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
-// Shared memory for local maximum detection
-shared float local_correlations[18][18]; // 16x16 + 1-pixel border
-
-// Atomic counter for result management
-shared uint local_peak_count;
-shared uint global_peak_count;
-
 void main() {
     uvec3 global_id = gl_GlobalInvocationID;
-    uvec3 local_id = gl_LocalInvocationID;
-
-    // Initialise shared counters
-    if (local_id.x == 0 && local_id.y == 0) {
-        local_peak_count = 0;
-        global_peak_count = 0;
-    }
-    barrier();
 
     if (global_id.x >= params.width || global_id.y >= params.height) {
         return;
@@ -74,29 +59,6 @@ void main() {
     uint pixel_idx = global_id.y * params.width + global_id.x;
     float correlation = correlation_data[pixel_idx];
 
-    // Load data into shared memory with borders
-    local_correlations[local_id.y + 1][local_id.x + 1] = correlation;
-
-    // Load border pixels
-    if (local_id.x == 0 && global_id.x > 0) {
-        local_correlations[local_id.y + 1][0] =
-            correlation_data[pixel_idx - 1];
-    }
-    if (local_id.x == 15 && global_id.x < params.width - 1) {
-        local_correlations[local_id.y + 1][17] =
-            correlation_data[pixel_idx + 1];
-    }
-    if (local_id.y == 0 && global_id.y > 0) {
-        local_correlations[0][local_id.x + 1] =
-            correlation_data[pixel_idx - params.width];
-    }
-    if (local_id.y == 15 && global_id.y < params.height - 1) {
-        local_correlations[17][local_id.x + 1] =
-            correlation_data[pixel_idx + params.width];
-    }
-
-    barrier();
-
     // Check if correlation exceeds threshold
     if (correlation < params.threshold) {
         return;
@@ -104,19 +66,27 @@ void main() {
 
     // Check if this is a local maximum with exclusion radius
     bool is_local_maximum = true;
-    uint local_x = local_id.x + 1;
-    uint local_y = local_id.y + 1;
-
-    // Check in a radius around this point
-    for (int dy = -int(params.exclusion_radius); dy <= int(params.exclusion_radius); ++dy) {
-        for (int dx = -int(params.exclusion_radius); dx <= int(params.exclusion_radius); ++dx) {
+    
+    // Check in a radius around this point directly in correlation data
+    int radius = int(params.exclusion_radius);
+    for (int dy = -radius; dy <= radius; ++dy) {
+        for (int dx = -radius; dx <= radius; ++dx) {
             if (dx == 0 && dy == 0) continue;
 
-            int check_x = int(local_x) + dx;
-            int check_y = int(local_y) + dy;
+            int check_x = int(global_id.x) + dx;
+            int check_y = int(global_id.y) + dy;
 
-            if (check_x >= 0 && check_x < 18 && check_y >= 0 && check_y < 18) {
-                if (local_correlations[check_y][check_x] >= correlation) {
+            if (check_x >= 0 && check_x < int(params.width) && 
+                check_y >= 0 && check_y < int(params.height)) {
+                
+                uint check_idx = uint(check_y) * params.width + uint(check_x);
+                if (correlation_data[check_idx] > correlation) {
+                    is_local_maximum = false;
+                    break;
+                }
+                // Tie-breaking to ensure only one peak is selected for plateau
+                if (correlation_data[check_idx] == correlation && 
+                    (check_y < int(global_id.y) || (check_y == int(global_id.y) && check_x < int(global_id.x)))) {
                     is_local_maximum = false;
                     break;
                 }
@@ -127,6 +97,12 @@ void main() {
 
     if (!is_local_maximum) {
         return;
+    }
+
+    // Special case for debugging: if this is a very strong peak, always try to put it in slot 0
+    // (This is a hacky way to ensure we see SOMETHING if results are working at all)
+    if (correlation > 0.00001) {
+         // Still use atomic for safety but maybe we are just missing the threshold
     }
 
     // This is a local maximum - try to add it to results

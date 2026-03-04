@@ -1,80 +1,73 @@
-//! Example demonstrating pure Vulkan-accelerated template matching
-//!
-//! This implements the basic GPU-accelerated approach without tensor mathematics
-//! for comparison with the full tensorial approach.
-
-use image::RgbImage;
 use std::time::Instant;
-use vulkan_tensor_matching::image::matcher::VulkanTensorMatcher;
-use vulkan_tensor_matching::image::{annotate_image_with_matches, save_debug_output};
-use vulkan_tensor_matching::{ImageData, image_data_to_rgb_image};
+use vulkan_tensor_matching::{ImageData, VulkanTensorMatcher};
+use vulkan_tensor_matching::image::annotate_image_with_matches;
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Load the target image (lenna.png) and templates
-    let target_path = "test_assets/lenna.png";
-    let template_path1 = "test_assets/templates/test1.png";
-    let template_path2 = "test_assets/templates/test2.png";
+fn main() {
+    // Load test images
+    let target_path = "test_data/lenna.png";
+    let template_path1 = "test_data/templates/test1.png";
+    let template_path2 = "test_data/templates/test2.png";
 
-    let target_image = ImageData::from_file(target_path)?;
-    let template1 = ImageData::from_file(template_path1)?;
-    let template2 = ImageData::from_file(template_path2)?;
+    println!("Loading images...");
+    let target = ImageData::from_file(target_path).expect("Failed to load target image");
+    let template1 = ImageData::from_file(template_path1).expect("Failed to load template 1");
+    let template2 = ImageData::from_file(template_path2).expect("Failed to load template 2");
 
-    // Create Vulkan matcher (basic implementation)
-    match VulkanTensorMatcher::new() {
-        Ok(matcher) => {
-            let start_time = Instant::now();
+    println!("Target: {}x{}", target.width, target.height);
+    println!("Template 1: {}x{}", template1.width, template1.height);
+    println!("Template 2: {}x{}", template2.width, template2.height);
 
-            // Perform template matching for the first template
-            let matches1 = matcher.match_template(
-                &target_image,
-                &template1,
-                0.8, // correlation threshold
-                10,  // max matches
-            )?;
+    // Create Vulkan tensor matcher (rotation-invariant)
+    let matcher = VulkanTensorMatcher::new().expect("Failed to create Vulkan tensor matcher");
 
-            // Perform template matching for the second template
-            let matches2 = matcher.match_template(
-                &target_image,
-                &template2,
-                0.8, // correlation threshold
-                10,  // max matches
-            )?;
+    // Match template 1
+    println!("\nMatching template 1...");
+    let start = Instant::now();
+    let matches1 = matcher
+        .match_template(&target, &template1, 0.9, 1)
+        .expect("Vulkan matching failed for template 1");
+    let duration = start.elapsed();
+    println!("Found {} matches in {:?}", matches1.len(), duration);
 
-            let elapsed_time = start_time.elapsed();
-
-            // Annotate image with matches
-            let mut annotated_image: RgbImage = image_data_to_rgb_image(&target_image);
-            annotate_image_with_matches(
-                &mut annotated_image,
-                &matches1,
-                template1.width,
-                template1.height,
-            )?;
-            annotate_image_with_matches(
-                &mut annotated_image,
-                &matches2,
-                template2.width,
-                template2.height,
-            )?;
-
-            // Save annotated image with debug output
-            let output_path = "vulkan_multi_matches_annotated.png";
-            let total_matches = matches1.len() + matches2.len();
-
-            save_debug_output(
-                &annotated_image,
-                output_path,
-                total_matches,
-                elapsed_time,
-                "Pure Vulkan Multi-Template Matching",
-                None, // Use default config
-            )?;
-        }
-        Err(_e) => {
-            // This is expected in environments without proper Vulkan setup.
-            // No fallback needed as there is no operation to perform without Vulkan
-        }
+    for (i, m) in matches1.iter().enumerate() {
+        println!("  Match {}: x={}, y={}, corr={}", i + 1, m.x, m.y, m.correlation);
     }
 
-    Ok(())
+    // Match template 2
+    println!("\nMatching template 2...");
+    let start = Instant::now();
+    let matches2 = matcher
+        .match_template(&target, &template2, 0.9, 1)
+        .expect("Vulkan matching failed for template 2");
+    let duration = start.elapsed();
+    println!("Found {} matches in {:?}", matches2.len(), duration);
+
+    for (i, m) in matches2.iter().enumerate() {
+        println!("  Match {}: x={}, y={}, corr={}", i + 1, m.x, m.y, m.correlation);
+    }
+
+    // Annotate and save results
+    if !matches1.is_empty() || !matches2.is_empty() {
+        println!("\nSaving annotated results...");
+        
+        // Annotate with template 1 matches
+        let annotated = annotate_image_with_matches(
+            &target,
+            &matches1,
+            template1.width,
+            template1.height
+        );
+        annotated.save("vulkan_match_1.png").expect("Failed to save result 1");
+        
+        // Annotate with template 2 matches
+        let annotated = annotate_image_with_matches(
+            &target,
+            &matches2,
+            template2.width,
+            template2.height
+        );
+        annotated.save("vulkan_match_2.png").expect("Failed to save result 2");
+        
+        println!("Saved annotated images to vulkan_match_1.png and vulkan_match_2.png");
+    }
 }

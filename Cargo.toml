@@ -4,6 +4,76 @@ version = "0.1.9-dev1"
 edition = "2024"
 authors = ["jer, <alphastrata@gmail.com>"]
 description = "High-performance rotation-invariant template matching library using Vulkan compute shaders and tensor mathematics for GPU-accelerated image processing"
+license = "MIT"
+repository = "https://github.com/alphastrata/vulkan_tensor_matching"
+keywords = ["vulkan", "template-matching", "gpu", "tensor", "image-processing"]
+categories = ["algorithms", "graphics", "multimedia"]
+
+[lints.rust]
+unsafe_code = "allow"
+unstable_features = "deny"
+unused_import_braces = "deny"
+unused_qualifications = "allow"
+
+[lints.clippy]
+all = "deny"
+pedantic = "deny"
+cargo = "deny"
+nursery = "deny"
+restriction = { level = "deny", priority = -1 }
+
+# Specific denies for code quality (higher priority than restriction group)
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+
+# Allow unsafe code - required for Vulkan FFI
+unsafe_code = "allow"
+# Allow unnecessary qualifications - ash::vk::Result is clearer than vk::Result for external crate types
+unnecessary_qualifications = "allow"
+
+# Allow only what's absolutely necessary for this type of library
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+cast_precision_loss = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+similar_names = "allow"
+too_many_lines = "allow"
+too_many_arguments = "allow"
+struct_field_names = "allow"
+field_reassign_with_default = "allow"
+manual_let_else = "allow"
+needless_for_each = "allow"
+return_self_not_must_use = "allow"
+implicit_hasher = "allow"
+wildcard_imports = "allow"
+used_underscore_binding = "allow"
+option_if_let_else = "allow"
+match_same_arms = "allow"
+semicolon_if_nothing_returned = "allow"
+unit_arg = "allow"
+unnecessary_wraps = "allow"
+unnecessary_fallible_conversions = "allow"
+trivially_copy_pass_by_ref = "allow"
+borrow_as_ptr = "allow"
+ptr_as_ptr = "allow"
+alloc_instead_of_core = "allow"
+std_instead_of_core = "allow"
+std_instead_of_alloc = "allow"
+missing_fields_in_debug = "allow"
+default_trait_access = "allow"
+items_after_statements = "allow"
+iter_without_into_iter = "allow"
+inconsistent_struct_constructor = "allow"
+partial_pub_fields = "allow"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -57,6 +127,7 @@ walkdir = "2.4"
 criterion = "0.7.0"
 test-case = "3.3"
 image = "0.25"
+rand = { version = "0.9", features = ["std_rng"] }
 
 [features]
 default = ["pollster"]
