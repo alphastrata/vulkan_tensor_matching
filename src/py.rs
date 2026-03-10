@@ -9,8 +9,7 @@ use serde::{Deserialize, Serialize};
 
 // Re-export the actual library types
 use crate::image::loader::ImageData;
-use crate::image::matcher::TemplateMatch;
-use crate::image::tensor_matcher::{TensorTemplateMatch, VulkanTensorMatcher};
+use crate::image::tensor_matcher::VulkanTensorMatcher;
 
 /// Library version
 pub const VERSION: &str = "0.1.5-DEBUG-1";
