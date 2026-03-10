@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 // Re-export the actual library types
 use crate::image::loader::ImageData;
-use crate::image::tensor_matcher::VulkanTensorMatcher;
+use crate::image::matcher::VulkanTensorMatcher;
 
 /// Library version
 pub const VERSION: &str = "0.1.5-DEBUG-1";
@@ -258,6 +258,66 @@ fn compress_image(image: &PyImageData, factor: u32) -> PyResult<PyImageData> {
     Ok(PyImageData { data: result.data, width: result.width, height: result.height, channels: result.channels })
 }
 
+/// Python wrapper for VulkanNCCMatcher
+#[pyclass(name = "VulkanNCCMatcher")]
+struct PyVulkanNCCMatcher {
+    matcher: Option<VulkanNCCMatcher>,
+}
+
+#[pymethods]
+impl PyVulkanNCCMatcher {
+    #[new]
+    fn new() -> PyResult<Self> {
+        ensure_vulkan_ready()?;
+        let matcher = VulkanNCCMatcher::new()
+            .map_err(|e| PyValueError::new_err(format!("Failed to initialize Vulkan NCC matcher: {}", e)))?;
+        Ok(Self { matcher: Some(matcher) })
+    }
+
+    fn __del__(&mut self) {
+        self.matcher = None;
+    }
+
+    fn match_template(
+        &self,
+        target_image: &PyImageData,
+        template_image: &PyImageData,
+        correlation_threshold: f32,
+        max_matches: usize,
+    ) -> PyResult<Vec<PyTemplateMatch>> {
+        let matcher = self.matcher.as_ref().ok_or_else(|| PyValueError::new_err("Matcher not initialized"))?;
+
+        let target = ImageData {
+            data: target_image.data.clone(),
+            width: target_image.width,
+            height: target_image.height,
+            channels: target_image.channels,
+        };
+
+        let template = ImageData {
+            data: template_image.data.clone(),
+            width: template_image.width,
+            height: template_image.height,
+            channels: template_image.channels,
+        };
+
+        let matches = matcher
+            .match_template(&target, &template, correlation_threshold, max_matches)
+            .map_err(|e| PyValueError::new_err(format!("NCC matching failed: {}", e)))?;
+
+        Ok(matches
+            .into_iter()
+            .map(|m| PyTemplateMatch {
+                x: m.x,
+                y: m.y,
+                correlation: m.correlation,
+                rotation_angle: 0.0, // NCC doesn't do rotation
+                confidence: m.correlation,
+            })
+            .collect())
+    }
+}
+
 /// Python module for rust_python_lib
 #[pymodule]
 fn rust_python_lib(m: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -267,6 +327,7 @@ fn rust_python_lib(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<PyImageData>()?;
     m.add_class::<PyTemplateMatch>()?;
     m.add_class::<PyVulkanTensorMatcher>()?;
+    m.add_class::<PyVulkanNCCMatcher>()?;
     m.add_class::<PyMatchTemplateMethod>()?;
     m.add_function(wrap_pyfunction!(match_template_cpu, m)?)?;
     m.add_function(wrap_pyfunction!(find_extremes, m)?)?;

@@ -11,21 +11,18 @@
 /// - Section 3.1: Optimal rotation determination using SS-HOPM (p. 6-7)
 /// - Section 3.2: Instance positions using Frobenius norm (p. 7)
 use crate::error::{Result, TensorMatchingError};
-use crate::image::fft::REFINEMENT_RADIUS;
 use crate::image::loader::ImageData;
 use crate::vulkan::{device::VulkanDevice, instance::VulkanInstance, memory::VulkanMemoryManager};
 use ash::{Device, vk};
 use log::{debug, info};
 use std::ffi::CString;
+use crate::image::fft::REFINEMENT_RADIUS;
 
 // The compute shaders for tensorial template matching
 // Based on Algorithm 1 and Algorithm 2 from the paper
-static TENSOR_GENERATION_SPV: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/tensor_generation_full.spv"));
-static TENSORIAL_CORRELATION_SPV: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/tensorial_correlation.spv"));
-static TENSORIAL_PEAK_DETECTION_SPV: &[u8] =
-    include_bytes!(concat!(env!("OUT_DIR"), "/tensorial_peak_detection.spv"));
+static TENSOR_GENERATION_SPV: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/tensor_generation_full.spv"));
+static TENSORIAL_CORRELATION_SPV: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/tensorial_correlation.spv"));
+static TENSORIAL_PEAK_DETECTION_SPV: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/tensorial_peak_detection.spv"));
 
 /// Result of a single template match with rotation information.
 /// Implements the tensorial matching result as described in Section 3.1 (p. 6-7)
@@ -63,6 +60,13 @@ unsafe impl bytemuck::Zeroable for TensorField {}
 /// - Only 35 correlations required vs. thousands in traditional approach (p. 6)
 /// - Integration over all rotations captures complete template information (p. 4-5)
 pub struct VulkanTensorMatcher {
+    // Store the Vulkan components to ensure proper lifetime management
+    _vulkan_instance: VulkanInstance,
+    _vulkan_device: VulkanDevice,
+    memory_manager: VulkanMemoryManager,
+    compute_queue: vk::Queue,
+    compute_command_pool: vk::CommandPool,
+
     // Pipeline components for tensor generation
     tensor_gen_descriptor_pool: vk::DescriptorPool,
     tensor_gen_descriptor_set: vk::DescriptorSet,
@@ -83,15 +87,6 @@ pub struct VulkanTensorMatcher {
     peak_descriptor_set_layout: vk::DescriptorSetLayout,
     peak_pipeline_layout: vk::PipelineLayout,
     peak_pipeline: vk::Pipeline,
-
-    // Resources that depend on the device - dropped after pipelines
-    compute_command_pool: vk::CommandPool,
-    memory_manager: VulkanMemoryManager,
-    _compute_queue: vk::Queue,
-
-    // Vulkan device and instance - dropped last
-    _vulkan_device: VulkanDevice,
-    _vulkan_instance: VulkanInstance,
 }
 
 impl VulkanTensorMatcher {
@@ -99,7 +94,7 @@ impl VulkanTensorMatcher {
     pub fn new() -> Result<Self> {
         info!("Initialising Vulkan Tensor Matcher (Full Tensorial Implementation)…");
 
-        let _vulkan_instance = VulkanInstance::new(false)?;
+        let _vulkan_instance = VulkanInstance::new(true)?;
         let _vulkan_device = VulkanDevice::new(&_vulkan_instance.instance)?;
 
         // ---------- Memory manager ----------
@@ -116,68 +111,32 @@ impl VulkanTensorMatcher {
         let compute_command_pool = Self::create_command_pool(&_vulkan_device)?;
 
         // ---------- Tensor Generation Pipeline ----------
-        let tensor_gen_descriptor_set_layout =
-            Self::create_tensor_gen_descriptor_set_layout(&_vulkan_device.device)?;
-        let tensor_gen_descriptor_pool = Self::create_descriptor_pool(
-            &_vulkan_device.device,
-            &tensor_gen_descriptor_set_layout,
-        )?;
-        let tensor_gen_descriptor_set = Self::allocate_descriptor_set(
-            &_vulkan_device.device,
-            tensor_gen_descriptor_pool,
-            &[tensor_gen_descriptor_set_layout],
-        )?;
-        let tensor_gen_pipeline_layout = Self::create_pipeline_layout(
-            &_vulkan_device.device,
-            &[tensor_gen_descriptor_set_layout],
-        )?;
-        let tensor_gen_pipeline = Self::create_compute_pipeline(
-            &_vulkan_device.device,
-            TENSOR_GENERATION_SPV,
-            tensor_gen_pipeline_layout,
-        )?;
+        let tensor_gen_descriptor_set_layout = Self::create_tensor_gen_descriptor_set_layout(&_vulkan_device.device)?;
+        let tensor_gen_descriptor_pool = Self::create_descriptor_pool(&_vulkan_device.device, &tensor_gen_descriptor_set_layout)?;
+        let tensor_gen_descriptor_set = Self::allocate_descriptor_set(&_vulkan_device.device, tensor_gen_descriptor_pool, &[tensor_gen_descriptor_set_layout])?;
+        let tensor_gen_pipeline_layout = Self::create_pipeline_layout(&_vulkan_device.device, &[tensor_gen_descriptor_set_layout])?;
+        let tensor_gen_pipeline = Self::create_compute_pipeline(&_vulkan_device.device, TENSOR_GENERATION_SPV, tensor_gen_pipeline_layout)?;
 
         // ---------- Correlation Pipeline ----------
-        let correlation_descriptor_set_layout =
-            Self::create_correlation_descriptor_set_layout(&_vulkan_device.device)?;
-        let correlation_descriptor_pool = Self::create_descriptor_pool(
-            &_vulkan_device.device,
-            &correlation_descriptor_set_layout,
-        )?;
-        let correlation_descriptor_set = Self::allocate_descriptor_set(
-            &_vulkan_device.device,
-            correlation_descriptor_pool,
-            &[correlation_descriptor_set_layout],
-        )?;
-        let correlation_pipeline_layout = Self::create_pipeline_layout(
-            &_vulkan_device.device,
-            &[correlation_descriptor_set_layout],
-        )?;
-        let correlation_pipeline = Self::create_compute_pipeline(
-            &_vulkan_device.device,
-            TENSORIAL_CORRELATION_SPV,
-            correlation_pipeline_layout,
-        )?;
+        let correlation_descriptor_set_layout = Self::create_correlation_descriptor_set_layout(&_vulkan_device.device)?;
+        let correlation_descriptor_pool = Self::create_descriptor_pool(&_vulkan_device.device, &correlation_descriptor_set_layout)?;
+        let correlation_descriptor_set = Self::allocate_descriptor_set(&_vulkan_device.device, correlation_descriptor_pool, &[correlation_descriptor_set_layout])?;
+        let correlation_pipeline_layout = Self::create_pipeline_layout(&_vulkan_device.device, &[correlation_descriptor_set_layout])?;
+        let correlation_pipeline = Self::create_compute_pipeline(&_vulkan_device.device, TENSORIAL_CORRELATION_SPV, correlation_pipeline_layout)?;
 
         // ---------- Peak Detection Pipeline ----------
-        let peak_descriptor_set_layout =
-            Self::create_peak_descriptor_set_layout(&_vulkan_device.device)?;
-        let peak_descriptor_pool =
-            Self::create_descriptor_pool(&_vulkan_device.device, &peak_descriptor_set_layout)?;
-        let peak_descriptor_set = Self::allocate_descriptor_set(
-            &_vulkan_device.device,
-            peak_descriptor_pool,
-            &[peak_descriptor_set_layout],
-        )?;
-        let peak_pipeline_layout =
-            Self::create_pipeline_layout(&_vulkan_device.device, &[peak_descriptor_set_layout])?;
-        let peak_pipeline = Self::create_compute_pipeline(
-            &_vulkan_device.device,
-            TENSORIAL_PEAK_DETECTION_SPV,
-            peak_pipeline_layout,
-        )?;
+        let peak_descriptor_set_layout = Self::create_peak_descriptor_set_layout(&_vulkan_device.device)?;
+        let peak_descriptor_pool = Self::create_descriptor_pool(&_vulkan_device.device, &peak_descriptor_set_layout)?;
+        let peak_descriptor_set = Self::allocate_descriptor_set(&_vulkan_device.device, peak_descriptor_pool, &[peak_descriptor_set_layout])?;
+        let peak_pipeline_layout = Self::create_pipeline_layout(&_vulkan_device.device, &[peak_descriptor_set_layout])?;
+        let peak_pipeline = Self::create_compute_pipeline(&_vulkan_device.device, TENSORIAL_PEAK_DETECTION_SPV, peak_pipeline_layout)?;
 
         Ok(Self {
+            _vulkan_instance,
+            _vulkan_device,
+            memory_manager,
+            compute_queue,
+            compute_command_pool,
             tensor_gen_descriptor_pool,
             tensor_gen_descriptor_set,
             tensor_gen_descriptor_set_layout,
@@ -193,11 +152,6 @@ impl VulkanTensorMatcher {
             peak_descriptor_set_layout,
             peak_pipeline_layout,
             peak_pipeline,
-            compute_command_pool,
-            memory_manager,
-            _compute_queue: compute_queue,
-            _vulkan_device,
-            _vulkan_instance,
         })
     }
 
@@ -233,8 +187,8 @@ impl VulkanTensorMatcher {
 
         // Stage 2: Compute tensorial correlation field
         debug!("Stage 2: Computing tensorial correlation field...");
-        let (correlation_buffer, rotation_buffer, tensor_field_buffer) = self
-            .compute_tensorial_correlation(target_image, &template_tensor_buffer, template_image)?;
+        let (correlation_buffer, rotation_buffer, tensor_field_buffer) =
+            self.compute_tensorial_correlation(target_image, &template_tensor_buffer, template_image)?;
 
         // Stage 3: Detect peaks and determine rotations
         debug!("Stage 3: Detecting peaks and determining rotations...");
@@ -244,7 +198,7 @@ impl VulkanTensorMatcher {
             target_image,
             template_image,
             correlation_threshold,
-            max_matches,
+            max_matches
         )?;
 
         // Clean up temporary buffers
@@ -257,14 +211,9 @@ impl VulkanTensorMatcher {
     }
 
     /// Generate tensor field for template by integrating over all rotations
-    fn generate_template_tensor_field(
-        &self,
-        template_image: &ImageData,
-    ) -> Result<crate::vulkan::memory::VulkanBuffer> {
+    fn generate_template_tensor_field(&self, template_image: &ImageData) -> Result<crate::vulkan::memory::VulkanBuffer> {
         // Create buffer for tensor field output
-        let tensor_field_size =
-            (template_image.width * template_image.height * 8 * std::mem::size_of::<f32>() as u32)
-                as u64;
+        let tensor_field_size = (template_image.width * template_image.height * 8 * std::mem::size_of::<f32>() as u32) as u64;
         let tensor_field_buffer = self.memory_manager.create_tensor_buffer(
             tensor_field_size,
             vk::BufferUsageFlags::STORAGE_BUFFER | vk::BufferUsageFlags::TRANSFER_DST,
@@ -280,8 +229,7 @@ impl VulkanTensorMatcher {
         )?;
 
         // Upload template data
-        self.memory_manager
-            .upload_data(&template_buffer, &template_image.data)?;
+        self.memory_manager.upload_data(&template_buffer, &template_image.data)?;
 
         // Create uniform buffer for shader parameters
         #[repr(C)]
@@ -302,7 +250,7 @@ impl VulkanTensorMatcher {
 
         let params_buffer = self.memory_manager.create_tensor_buffer(
             std::mem::size_of::<TensorGenParams>() as u64,
-            vk::BufferUsageFlags::UNIFORM_BUFFER,
+            vk::BufferUsageFlags::UNIFORM_BUFFER | vk::BufferUsageFlags::TRANSFER_DST,
             gpu_allocator::MemoryLocation::CpuToGpu,
             "Tensor Generation Parameters",
         )?;
@@ -345,9 +293,7 @@ impl VulkanTensorMatcher {
         ];
 
         unsafe {
-            self._vulkan_device
-                .device
-                .update_descriptor_sets(&descriptor_writes, &[]);
+            self._vulkan_device.device.update_descriptor_sets(&descriptor_writes, &[]);
         }
 
         // Create command buffer and record commands
@@ -356,9 +302,7 @@ impl VulkanTensorMatcher {
             .level(vk::CommandBufferLevel::PRIMARY)
             .command_buffer_count(1);
         let cmd_buffers = unsafe {
-            self._vulkan_device
-                .device
-                .allocate_command_buffers(&cmd_buffer_allocate_info)?
+            self._vulkan_device.device.allocate_command_buffers(&cmd_buffer_allocate_info)?
         };
         let command_buffer = cmd_buffers[0];
 
@@ -366,23 +310,7 @@ impl VulkanTensorMatcher {
             // Begin command buffer
             let begin_info = vk::CommandBufferBeginInfo::default()
                 .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
-            self._vulkan_device
-                .device
-                .begin_command_buffer(command_buffer, &begin_info)?;
-
-            // Memory barrier to ensure GPU sees uploaded data
-            let memory_barrier = vk::MemoryBarrier::default()
-                .src_access_mask(vk::AccessFlags::HOST_WRITE)
-                .dst_access_mask(vk::AccessFlags::SHADER_READ);
-            self._vulkan_device.device.cmd_pipeline_barrier(
-                command_buffer,
-                vk::PipelineStageFlags::HOST,
-                vk::PipelineStageFlags::COMPUTE_SHADER,
-                vk::DependencyFlags::empty(),
-                &[memory_barrier],
-                &[],
-                &[],
-            );
+            self._vulkan_device.device.begin_command_buffer(command_buffer, &begin_info)?;
 
             // Bind pipeline
             self._vulkan_device.device.cmd_bind_pipeline(
@@ -404,31 +332,10 @@ impl VulkanTensorMatcher {
             // Dispatch compute shader
             let group_count_x = template_image.width.div_ceil(16);
             let group_count_y = template_image.height.div_ceil(16);
-            self._vulkan_device.device.cmd_dispatch(
-                command_buffer,
-                group_count_x,
-                group_count_y,
-                1,
-            );
-
-            // Memory barrier to ensure results are visible
-            let memory_barrier2 = vk::MemoryBarrier::default()
-                .src_access_mask(vk::AccessFlags::SHADER_WRITE)
-                .dst_access_mask(vk::AccessFlags::SHADER_READ | vk::AccessFlags::HOST_READ);
-            self._vulkan_device.device.cmd_pipeline_barrier(
-                command_buffer,
-                vk::PipelineStageFlags::COMPUTE_SHADER,
-                vk::PipelineStageFlags::COMPUTE_SHADER | vk::PipelineStageFlags::HOST,
-                vk::DependencyFlags::empty(),
-                &[memory_barrier2],
-                &[],
-                &[],
-            );
+            self._vulkan_device.device.cmd_dispatch(command_buffer, group_count_x, group_count_y, 1);
 
             // End command buffer
-            self._vulkan_device
-                .device
-                .end_command_buffer(command_buffer)?;
+            self._vulkan_device.device.end_command_buffer(command_buffer)?;
         }
 
         // Submit command buffer and wait for completion
@@ -436,13 +343,11 @@ impl VulkanTensorMatcher {
         let submit_info = vk::SubmitInfo::default().command_buffers(&command_buffers);
         unsafe {
             self._vulkan_device.device.queue_submit(
-                self._compute_queue,
+                self.compute_queue,
                 &[submit_info],
                 vk::Fence::null(),
             )?;
-            self._vulkan_device
-                .device
-                .queue_wait_idle(self._compute_queue)?;
+            self._vulkan_device.device.queue_wait_idle(self.compute_queue)?;
         }
 
         // Clean up temporary buffers
@@ -469,8 +374,7 @@ impl VulkanTensorMatcher {
         let out_height = target_image.height - template_image.height + 1;
 
         // Create output buffers
-        let correlation_buffer_size =
-            (out_width * out_height * std::mem::size_of::<f32>() as u32) as u64;
+        let correlation_buffer_size = (out_width * out_height * std::mem::size_of::<f32>() as u32) as u64;
         let correlation_buffer = self.memory_manager.create_tensor_buffer(
             correlation_buffer_size,
             vk::BufferUsageFlags::STORAGE_BUFFER | vk::BufferUsageFlags::TRANSFER_DST,
@@ -478,8 +382,7 @@ impl VulkanTensorMatcher {
             "Correlation Buffer",
         )?;
 
-        let rotation_buffer_size =
-            (out_width * out_height * std::mem::size_of::<f32>() as u32) as u64;
+        let rotation_buffer_size = (out_width * out_height * std::mem::size_of::<f32>() as u32) as u64;
         let rotation_buffer = self.memory_manager.create_tensor_buffer(
             rotation_buffer_size,
             vk::BufferUsageFlags::STORAGE_BUFFER | vk::BufferUsageFlags::TRANSFER_DST,
@@ -487,8 +390,7 @@ impl VulkanTensorMatcher {
             "Rotation Buffer",
         )?;
 
-        let tensor_field_buffer_size =
-            (out_width * out_height * 8 * std::mem::size_of::<f32>() as u32) as u64;
+        let tensor_field_buffer_size = (out_width * out_height * 8 * std::mem::size_of::<f32>() as u32) as u64;
         let tensor_field_buffer = self.memory_manager.create_tensor_buffer(
             tensor_field_buffer_size,
             vk::BufferUsageFlags::STORAGE_BUFFER | vk::BufferUsageFlags::TRANSFER_DST,
@@ -504,8 +406,7 @@ impl VulkanTensorMatcher {
         )?;
 
         // Upload target data
-        self.memory_manager
-            .upload_data(&target_buffer, &target_image.data)?;
+        self.memory_manager.upload_data(&target_buffer, &target_image.data)?;
 
         // Create uniform buffer for shader parameters
         #[repr(C)]
@@ -515,10 +416,6 @@ impl VulkanTensorMatcher {
             target_height: u32,
             template_width: u32,
             template_height: u32,
-            correlation_threshold: f32,
-            max_results: u32,
-            padding1: u32,
-            padding2: u32,
         }
 
         let params = CorrelationParams {
@@ -526,10 +423,6 @@ impl VulkanTensorMatcher {
             target_height: target_image.height,
             template_width: template_image.width,
             template_height: template_image.height,
-            correlation_threshold: 0.0,
-            max_results: 0,
-            padding1: 0,
-            padding2: 0,
         };
 
         let params_buffer = self.memory_manager.create_tensor_buffer(
@@ -606,9 +499,7 @@ impl VulkanTensorMatcher {
         ];
 
         unsafe {
-            self._vulkan_device
-                .device
-                .update_descriptor_sets(&descriptor_writes, &[]);
+            self._vulkan_device.device.update_descriptor_sets(&descriptor_writes, &[]);
         }
 
         // Create command buffer and record commands
@@ -617,9 +508,7 @@ impl VulkanTensorMatcher {
             .level(vk::CommandBufferLevel::PRIMARY)
             .command_buffer_count(1);
         let cmd_buffers = unsafe {
-            self._vulkan_device
-                .device
-                .allocate_command_buffers(&cmd_buffer_allocate_info)?
+            self._vulkan_device.device.allocate_command_buffers(&cmd_buffer_allocate_info)?
         };
         let command_buffer = cmd_buffers[0];
 
@@ -627,23 +516,7 @@ impl VulkanTensorMatcher {
             // Begin command buffer
             let begin_info = vk::CommandBufferBeginInfo::default()
                 .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
-            self._vulkan_device
-                .device
-                .begin_command_buffer(command_buffer, &begin_info)?;
-
-            // Memory barrier to ensure GPU sees input data
-            let memory_barrier = vk::MemoryBarrier::default()
-                .src_access_mask(vk::AccessFlags::SHADER_WRITE)
-                .dst_access_mask(vk::AccessFlags::SHADER_READ);
-            self._vulkan_device.device.cmd_pipeline_barrier(
-                command_buffer,
-                vk::PipelineStageFlags::COMPUTE_SHADER,
-                vk::PipelineStageFlags::COMPUTE_SHADER,
-                vk::DependencyFlags::empty(),
-                &[memory_barrier],
-                &[],
-                &[],
-            );
+            self._vulkan_device.device.begin_command_buffer(command_buffer, &begin_info)?;
 
             // Bind pipeline
             self._vulkan_device.device.cmd_bind_pipeline(
@@ -665,31 +538,10 @@ impl VulkanTensorMatcher {
             // Dispatch compute shader
             let group_count_x = out_width.div_ceil(16);
             let group_count_y = out_height.div_ceil(16);
-            self._vulkan_device.device.cmd_dispatch(
-                command_buffer,
-                group_count_x,
-                group_count_y,
-                1,
-            );
-
-            // Memory barrier to ensure results are visible
-            let memory_barrier2 = vk::MemoryBarrier::default()
-                .src_access_mask(vk::AccessFlags::SHADER_WRITE)
-                .dst_access_mask(vk::AccessFlags::SHADER_READ | vk::AccessFlags::HOST_READ);
-            self._vulkan_device.device.cmd_pipeline_barrier(
-                command_buffer,
-                vk::PipelineStageFlags::COMPUTE_SHADER,
-                vk::PipelineStageFlags::COMPUTE_SHADER | vk::PipelineStageFlags::HOST,
-                vk::DependencyFlags::empty(),
-                &[memory_barrier2],
-                &[],
-                &[],
-            );
+            self._vulkan_device.device.cmd_dispatch(command_buffer, group_count_x, group_count_y, 1);
 
             // End command buffer
-            self._vulkan_device
-                .device
-                .end_command_buffer(command_buffer)?;
+            self._vulkan_device.device.end_command_buffer(command_buffer)?;
         }
 
         // Submit command buffer and wait for completion
@@ -697,13 +549,11 @@ impl VulkanTensorMatcher {
         let submit_info = vk::SubmitInfo::default().command_buffers(&command_buffers);
         unsafe {
             self._vulkan_device.device.queue_submit(
-                self._compute_queue,
+                self.compute_queue,
                 &[submit_info],
                 vk::Fence::null(),
             )?;
-            self._vulkan_device
-                .device
-                .queue_wait_idle(self._compute_queue)?;
+            self._vulkan_device.device.queue_wait_idle(self.compute_queue)?;
         }
 
         // Clean up temporary buffers
@@ -765,8 +615,7 @@ impl VulkanTensorMatcher {
 
         // Initialise counter to zero
         let counter_init = AtomicCounter { peak_count: 0 };
-        self.memory_manager
-            .upload_data(&counter_buffer, &[counter_init])?;
+        self.memory_manager.upload_data(&counter_buffer, &[counter_init])?;
 
         // Create uniform buffer for shader parameters
         #[repr(C)]
@@ -787,7 +636,7 @@ impl VulkanTensorMatcher {
             height: out_height,
             threshold: correlation_threshold,
             max_peaks: max_results as u32,
-            exclusion_radius: 1, // Minimal exclusion radius for maximum sensitivity
+            exclusion_radius: 10, // Exclusion radius for non-maximum suppression
             padding1: 0,
             padding2: 0,
             padding3: 0,
@@ -857,9 +706,7 @@ impl VulkanTensorMatcher {
         ];
 
         unsafe {
-            self._vulkan_device
-                .device
-                .update_descriptor_sets(&descriptor_writes, &[]);
+            self._vulkan_device.device.update_descriptor_sets(&descriptor_writes, &[]);
         }
 
         // Create command buffer and record commands
@@ -868,9 +715,7 @@ impl VulkanTensorMatcher {
             .level(vk::CommandBufferLevel::PRIMARY)
             .command_buffer_count(1);
         let cmd_buffers = unsafe {
-            self._vulkan_device
-                .device
-                .allocate_command_buffers(&cmd_buffer_allocate_info)?
+            self._vulkan_device.device.allocate_command_buffers(&cmd_buffer_allocate_info)?
         };
         let command_buffer = cmd_buffers[0];
 
@@ -878,23 +723,7 @@ impl VulkanTensorMatcher {
             // Begin command buffer
             let begin_info = vk::CommandBufferBeginInfo::default()
                 .flags(vk::CommandBufferUsageFlags::ONE_TIME_SUBMIT);
-            self._vulkan_device
-                .device
-                .begin_command_buffer(command_buffer, &begin_info)?;
-
-            // Memory barrier to ensure GPU sees correlation/rotation data
-            let memory_barrier = vk::MemoryBarrier::default()
-                .src_access_mask(vk::AccessFlags::SHADER_WRITE)
-                .dst_access_mask(vk::AccessFlags::SHADER_READ);
-            self._vulkan_device.device.cmd_pipeline_barrier(
-                command_buffer,
-                vk::PipelineStageFlags::COMPUTE_SHADER,
-                vk::PipelineStageFlags::COMPUTE_SHADER,
-                vk::DependencyFlags::empty(),
-                &[memory_barrier],
-                &[],
-                &[],
-            );
+            self._vulkan_device.device.begin_command_buffer(command_buffer, &begin_info)?;
 
             // Bind pipeline
             self._vulkan_device.device.cmd_bind_pipeline(
@@ -916,31 +745,10 @@ impl VulkanTensorMatcher {
             // Dispatch compute shader
             let group_count_x = out_width.div_ceil(16);
             let group_count_y = out_height.div_ceil(16);
-            self._vulkan_device.device.cmd_dispatch(
-                command_buffer,
-                group_count_x,
-                group_count_y,
-                1,
-            );
-
-            // Memory barrier to ensure results are visible to host
-            let memory_barrier2 = vk::MemoryBarrier::default()
-                .src_access_mask(vk::AccessFlags::SHADER_WRITE)
-                .dst_access_mask(vk::AccessFlags::HOST_READ);
-            self._vulkan_device.device.cmd_pipeline_barrier(
-                command_buffer,
-                vk::PipelineStageFlags::COMPUTE_SHADER,
-                vk::PipelineStageFlags::HOST,
-                vk::DependencyFlags::empty(),
-                &[memory_barrier2],
-                &[],
-                &[],
-            );
+            self._vulkan_device.device.cmd_dispatch(command_buffer, group_count_x, group_count_y, 1);
 
             // End command buffer
-            self._vulkan_device
-                .device
-                .end_command_buffer(command_buffer)?;
+            self._vulkan_device.device.end_command_buffer(command_buffer)?;
         }
 
         // Submit command buffer and wait for completion
@@ -948,60 +756,29 @@ impl VulkanTensorMatcher {
         let submit_info = vk::SubmitInfo::default().command_buffers(&command_buffers);
         unsafe {
             self._vulkan_device.device.queue_submit(
-                self._compute_queue,
+                self.compute_queue,
                 &[submit_info],
                 vk::Fence::null(),
             )?;
-            self._vulkan_device
-                .device
-                .queue_wait_idle(self._compute_queue)?;
+            self._vulkan_device.device.queue_wait_idle(self.compute_queue)?;
         }
 
-        // Read atomic counter to get actual number of peaks found
-        let mut peak_count_data: [u32; 1] = [0];
-        self.memory_manager.device_to_host(&counter_buffer, &mut peak_count_data)?;
-        let peak_count = peak_count_data[0].min(max_results as u32) as usize;
-
-        // Read only the valid results
-        let mut results: Vec<DetectionResult> = vec![
-            DetectionResult {
-                x: 0,
-                y: 0,
-                correlation_fixed: 0,
-                rotation_fixed: 0,
-                padding1: 0,
-                padding2: 0,
-                padding3: 0,
-                padding4: 0
-            };
-            peak_count
-        ];
-        
-        if peak_count > 0 {
-            self.memory_manager
-                .device_to_host(&results_buffer, &mut results)?;
-        }
+        // Read results back from GPU
+        let mut results: Vec<DetectionResult> = vec![DetectionResult { x: 0, y: 0, correlation_fixed: 0, rotation_fixed: 0, padding1: 0, padding2: 0, padding3: 0, padding4: 0 }; max_results];
+        self.memory_manager.device_to_host(&results_buffer, &mut results)?;
 
         // Convert to TensorTemplateMatch structs
-        // Note: correlation is now normalized [0,1], rotation is in degrees
         let mut matches = Vec::new();
-        for result in results.iter() {
-            // correlation_fixed is now correlation * 10000 (still using fixed point in shader)
-            let correlation = result.correlation_fixed as f32 / 10000.0;
-            let rotation = result.rotation_fixed as f32 / 10000.0;
-            
-            // Skip invalid entries
-            if correlation <= 0.0 || result.x > target_image.width || result.y > target_image.height {
-                continue;
+        for result in results.iter().take(max_results) {
+            if result.correlation_fixed > 0 {
+                matches.push(TensorTemplateMatch {
+                    x: result.x,
+                    y: result.y,
+                    correlation: result.correlation_fixed as f32 / 10000.0,
+                    rotation_angle: result.rotation_fixed as f32 / 10000.0,
+                    confidence: result.correlation_fixed as f32 / 10000.0,
+                });
             }
-            
-            matches.push(TensorTemplateMatch {
-                x: result.x,
-                y: result.y,
-                correlation,
-                rotation_angle: rotation,
-                confidence: correlation,
-            });
         }
 
         // Apply position refinement (Algorithm 3 from the paper)
@@ -1037,10 +814,8 @@ impl VulkanTensorMatcher {
         let mut processed_tiles = 0;
 
         debug!("Starting tiled tensorial template matching...");
-        debug!(
-            "Target: {}x{}, Tile: {}x{}, Overlap: {}",
-            target_image.width, target_image.height, tile_w, tile_h, overlap
-        );
+        debug!("Target: {}x{}, Tile: {}x{}, Overlap: {}",
+               target_image.width, target_image.height, tile_w, tile_h, overlap);
 
         // Process tiles in a grid pattern with overlap
         for tile_y in (0..target_image.height).step_by((tile_h - overlap) as usize) {
@@ -1054,18 +829,18 @@ impl VulkanTensorMatcher {
                     continue;
                 }
 
-                debug!(
-                    "Processing tile ({}, {}) size {}x{}",
-                    tile_x, tile_y, actual_tile_w, actual_tile_h
-                );
+                debug!("Processing tile ({}, {}) size {}x{}", tile_x, tile_y, actual_tile_w, actual_tile_h);
 
                 // Extract tile from target image
-                let tile =
-                    self.extract_tile(target_image, tile_x, tile_y, actual_tile_w, actual_tile_h);
+                let tile = self.extract_tile(target_image, tile_x, tile_y, actual_tile_w, actual_tile_h);
 
                 // Process tile with tensorial template matching
-                let tile_matches =
-                    self.match_template(&tile, template_image, correlation_threshold, max_matches)?;
+                let tile_matches = self.match_template(
+                    &tile,
+                    template_image,
+                    correlation_threshold,
+                    max_matches
+                )?;
 
                 // Adjust coordinates to global image coordinates
                 for mut match_result in tile_matches {
@@ -1078,19 +853,12 @@ impl VulkanTensorMatcher {
             }
         }
 
-        debug!(
-            "Processed {} tiles, found {} raw matches",
-            processed_tiles,
-            all_matches.len()
-        );
+        debug!("Processed {} tiles, found {} raw matches", processed_tiles, all_matches.len());
 
         // Merge overlapping detections
         let merged_matches = self.merge_overlapping_detections(&all_matches, overlap);
 
-        debug!(
-            "After merging overlapping detections: {} matches",
-            merged_matches.len()
-        );
+        debug!("After merging overlapping detections: {} matches", merged_matches.len());
 
         Ok(merged_matches)
     }
@@ -1166,15 +934,9 @@ impl VulkanTensorMatcher {
             }
 
             // Take the match with highest correlation from the group
-            let best_match_idx = *group
-                .iter()
-                .max_by(|&&a, &&b| {
-                    matches[a]
-                        .correlation
-                        .partial_cmp(&matches[b].correlation)
-                        .unwrap()
-                })
-                .unwrap();
+            let best_match_idx = *group.iter().max_by(|&&a, &&b| {
+                matches[a].correlation.partial_cmp(&matches[b].correlation).unwrap()
+            }).unwrap();
 
             merged.push(matches[best_match_idx].clone());
             processed[i] = true;
@@ -1199,37 +961,24 @@ impl VulkanTensorMatcher {
     /// Create descriptor set layout for tensor generation pipeline
     fn create_tensor_gen_descriptor_set_layout(device: &Device) -> Result<vk::DescriptorSetLayout> {
         let bindings = [
-            vk::DescriptorSetLayoutBinding {
-                binding: 0,
-                descriptor_type: vk::DescriptorType::STORAGE_BUFFER,
-                descriptor_count: 1,
-                stage_flags: vk::ShaderStageFlags::COMPUTE,
-                p_immutable_samplers: std::ptr::null(),
-                ..vk::DescriptorSetLayoutBinding::default()
-            },
-            vk::DescriptorSetLayoutBinding {
-                binding: 1,
-                descriptor_type: vk::DescriptorType::STORAGE_BUFFER,
-                descriptor_count: 1,
-                stage_flags: vk::ShaderStageFlags::COMPUTE,
-                p_immutable_samplers: std::ptr::null(),
-                ..vk::DescriptorSetLayoutBinding::default()
-            },
-            vk::DescriptorSetLayoutBinding {
-                binding: 2,
-                descriptor_type: vk::DescriptorType::UNIFORM_BUFFER,
-                descriptor_count: 1,
-                stage_flags: vk::ShaderStageFlags::COMPUTE,
-                p_immutable_samplers: std::ptr::null(),
-                ..vk::DescriptorSetLayoutBinding::default()
-            },
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(0)
+                .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(1)
+                .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(2)
+                .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
         ];
 
-        let create_info = vk::DescriptorSetLayoutCreateInfo {
-            binding_count: bindings.len() as u32,
-            p_bindings: bindings.as_ptr(),
-            ..vk::DescriptorSetLayoutCreateInfo::default()
-        };
+        let create_info = vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings);
         unsafe {
             device
                 .create_descriptor_set_layout(&create_info, None)
@@ -1238,65 +987,41 @@ impl VulkanTensorMatcher {
     }
 
     /// Create descriptor set layout for correlation pipeline
-    fn create_correlation_descriptor_set_layout(
-        device: &Device,
-    ) -> Result<vk::DescriptorSetLayout> {
+    fn create_correlation_descriptor_set_layout(device: &Device) -> Result<vk::DescriptorSetLayout> {
         let bindings = [
-            vk::DescriptorSetLayoutBinding {
-                binding: 0,
-                descriptor_type: vk::DescriptorType::STORAGE_BUFFER,
-                descriptor_count: 1,
-                stage_flags: vk::ShaderStageFlags::COMPUTE,
-                p_immutable_samplers: std::ptr::null(),
-                ..vk::DescriptorSetLayoutBinding::default()
-            },
-            vk::DescriptorSetLayoutBinding {
-                binding: 1,
-                descriptor_type: vk::DescriptorType::STORAGE_BUFFER,
-                descriptor_count: 1,
-                stage_flags: vk::ShaderStageFlags::COMPUTE,
-                p_immutable_samplers: std::ptr::null(),
-                ..vk::DescriptorSetLayoutBinding::default()
-            },
-            vk::DescriptorSetLayoutBinding {
-                binding: 2,
-                descriptor_type: vk::DescriptorType::STORAGE_BUFFER,
-                descriptor_count: 1,
-                stage_flags: vk::ShaderStageFlags::COMPUTE,
-                p_immutable_samplers: std::ptr::null(),
-                ..vk::DescriptorSetLayoutBinding::default()
-            },
-            vk::DescriptorSetLayoutBinding {
-                binding: 3,
-                descriptor_type: vk::DescriptorType::STORAGE_BUFFER,
-                descriptor_count: 1,
-                stage_flags: vk::ShaderStageFlags::COMPUTE,
-                p_immutable_samplers: std::ptr::null(),
-                ..vk::DescriptorSetLayoutBinding::default()
-            },
-            vk::DescriptorSetLayoutBinding {
-                binding: 4,
-                descriptor_type: vk::DescriptorType::STORAGE_BUFFER,
-                descriptor_count: 1,
-                stage_flags: vk::ShaderStageFlags::COMPUTE,
-                p_immutable_samplers: std::ptr::null(),
-                ..vk::DescriptorSetLayoutBinding::default()
-            },
-            vk::DescriptorSetLayoutBinding {
-                binding: 5,
-                descriptor_type: vk::DescriptorType::UNIFORM_BUFFER,
-                descriptor_count: 1,
-                stage_flags: vk::ShaderStageFlags::COMPUTE,
-                p_immutable_samplers: std::ptr::null(),
-                ..vk::DescriptorSetLayoutBinding::default()
-            },
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(0)
+                .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(1)
+                .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(2)
+                .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(3)
+                .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(4)
+                .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(5)
+                .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
         ];
 
-        let create_info = vk::DescriptorSetLayoutCreateInfo {
-            binding_count: bindings.len() as u32,
-            p_bindings: bindings.as_ptr(),
-            ..vk::DescriptorSetLayoutCreateInfo::default()
-        };
+        let create_info = vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings);
         unsafe {
             device
                 .create_descriptor_set_layout(&create_info, None)
@@ -1307,53 +1032,34 @@ impl VulkanTensorMatcher {
     /// Create descriptor set layout for peak detection pipeline
     fn create_peak_descriptor_set_layout(device: &Device) -> Result<vk::DescriptorSetLayout> {
         let bindings = [
-            vk::DescriptorSetLayoutBinding {
-                binding: 0,
-                descriptor_type: vk::DescriptorType::STORAGE_BUFFER,
-                descriptor_count: 1,
-                stage_flags: vk::ShaderStageFlags::COMPUTE,
-                p_immutable_samplers: std::ptr::null(),
-                ..vk::DescriptorSetLayoutBinding::default()
-            },
-            vk::DescriptorSetLayoutBinding {
-                binding: 1,
-                descriptor_type: vk::DescriptorType::STORAGE_BUFFER,
-                descriptor_count: 1,
-                stage_flags: vk::ShaderStageFlags::COMPUTE,
-                p_immutable_samplers: std::ptr::null(),
-                ..vk::DescriptorSetLayoutBinding::default()
-            },
-            vk::DescriptorSetLayoutBinding {
-                binding: 2,
-                descriptor_type: vk::DescriptorType::STORAGE_BUFFER,
-                descriptor_count: 1,
-                stage_flags: vk::ShaderStageFlags::COMPUTE,
-                p_immutable_samplers: std::ptr::null(),
-                ..vk::DescriptorSetLayoutBinding::default()
-            },
-            vk::DescriptorSetLayoutBinding {
-                binding: 3,
-                descriptor_type: vk::DescriptorType::STORAGE_BUFFER,
-                descriptor_count: 1,
-                stage_flags: vk::ShaderStageFlags::COMPUTE,
-                p_immutable_samplers: std::ptr::null(),
-                ..vk::DescriptorSetLayoutBinding::default()
-            },
-            vk::DescriptorSetLayoutBinding {
-                binding: 4,
-                descriptor_type: vk::DescriptorType::UNIFORM_BUFFER,
-                descriptor_count: 1,
-                stage_flags: vk::ShaderStageFlags::COMPUTE,
-                p_immutable_samplers: std::ptr::null(),
-                ..vk::DescriptorSetLayoutBinding::default()
-            },
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(0)
+                .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(1)
+                .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(2)
+                .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(3)
+                .descriptor_type(vk::DescriptorType::STORAGE_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
+            vk::DescriptorSetLayoutBinding::default()
+                .binding(4)
+                .descriptor_type(vk::DescriptorType::UNIFORM_BUFFER)
+                .descriptor_count(1)
+                .stage_flags(vk::ShaderStageFlags::COMPUTE),
         ];
 
-        let create_info = vk::DescriptorSetLayoutCreateInfo {
-            binding_count: bindings.len() as u32,
-            p_bindings: bindings.as_ptr(),
-            ..vk::DescriptorSetLayoutCreateInfo::default()
-        };
+        let create_info = vk::DescriptorSetLayoutCreateInfo::default().bindings(&bindings);
         unsafe {
             device
                 .create_descriptor_set_layout(&create_info, None)
@@ -1362,10 +1068,7 @@ impl VulkanTensorMatcher {
     }
 
     /// Create a generic descriptor pool
-    fn create_descriptor_pool(
-        device: &Device,
-        _descriptor_set_layout: &vk::DescriptorSetLayout,
-    ) -> Result<vk::DescriptorPool> {
+    fn create_descriptor_pool(device: &Device, _descriptor_set_layout: &vk::DescriptorSetLayout) -> Result<vk::DescriptorPool> {
         let descriptor_pool_sizes = [
             vk::DescriptorPoolSize {
                 ty: vk::DescriptorType::STORAGE_BUFFER,
@@ -1376,12 +1079,9 @@ impl VulkanTensorMatcher {
                 descriptor_count: 5, // Allow uniform buffers
             },
         ];
-        let descriptor_pool_info = vk::DescriptorPoolCreateInfo {
-            max_sets: 10, // Allow multiple descriptor sets
-            pool_size_count: descriptor_pool_sizes.len() as u32,
-            p_pool_sizes: descriptor_pool_sizes.as_ptr(),
-            ..vk::DescriptorPoolCreateInfo::default()
-        };
+        let descriptor_pool_info = vk::DescriptorPoolCreateInfo::default()
+            .max_sets(10) // Allow multiple descriptor sets
+            .pool_sizes(&descriptor_pool_sizes);
         unsafe {
             device
                 .create_descriptor_pool(&descriptor_pool_info, None)
@@ -1395,12 +1095,9 @@ impl VulkanTensorMatcher {
         descriptor_pool: vk::DescriptorPool,
         set_layouts: &[vk::DescriptorSetLayout],
     ) -> Result<vk::DescriptorSet> {
-        let descriptor_set_allocate_info = vk::DescriptorSetAllocateInfo {
-            descriptor_pool,
-            descriptor_set_count: set_layouts.len() as u32,
-            p_set_layouts: set_layouts.as_ptr(),
-            ..vk::DescriptorSetAllocateInfo::default()
-        };
+        let descriptor_set_allocate_info = vk::DescriptorSetAllocateInfo::default()
+            .descriptor_pool(descriptor_pool)
+            .set_layouts(set_layouts);
         let descriptor_sets = unsafe {
             device
                 .allocate_descriptor_sets(&descriptor_set_allocate_info)
@@ -1410,15 +1107,8 @@ impl VulkanTensorMatcher {
     }
 
     /// Create pipeline layout
-    fn create_pipeline_layout(
-        device: &Device,
-        set_layouts: &[vk::DescriptorSetLayout],
-    ) -> Result<vk::PipelineLayout> {
-        let pipeline_layout_info = vk::PipelineLayoutCreateInfo {
-            set_layout_count: set_layouts.len() as u32,
-            p_set_layouts: set_layouts.as_ptr(),
-            ..vk::PipelineLayoutCreateInfo::default()
-        };
+    fn create_pipeline_layout(device: &Device, set_layouts: &[vk::DescriptorSetLayout]) -> Result<vk::PipelineLayout> {
+        let pipeline_layout_info = vk::PipelineLayoutCreateInfo::default().set_layouts(set_layouts);
         unsafe {
             device
                 .create_pipeline_layout(&pipeline_layout_info, None)
@@ -1433,11 +1123,7 @@ impl VulkanTensorMatcher {
         pipeline_layout: vk::PipelineLayout,
     ) -> Result<vk::Pipeline> {
         // Convert &[u8] to &[u32] with proper alignment
-        assert_eq!(
-            shader_bytes.len() % 4,
-            0,
-            "Shader code length is not a multiple of 4 bytes"
-        );
+        assert_eq!(shader_bytes.len() % 4, 0, "Shader code length is not a multiple of 4 bytes");
 
         let mut shader_code = Vec::with_capacity(shader_bytes.len() / 4);
         for chunk in shader_bytes.chunks_exact(4) {
@@ -1495,21 +1181,12 @@ impl VulkanTensorMatcher {
             // Search in neighborhood
             for dy in -(REFINEMENT_RADIUS as i32)..=(REFINEMENT_RADIUS as i32) {
                 for dx in -(REFINEMENT_RADIUS as i32)..=(REFINEMENT_RADIUS as i32) {
-                    let test_x = (match_result.x as i32 + dx)
-                        .max(0)
-                        .min(target_image.width as i32 - 1) as u32;
-                    let test_y = (match_result.y as i32 + dy)
-                        .max(0)
-                        .min(target_image.height as i32 - 1)
-                        as u32;
+                    let test_x = (match_result.x as i32 + dx).max(0).min(target_image.width as i32 - 1) as u32;
+                    let test_y = (match_result.y as i32 + dy).max(0).min(target_image.height as i32 - 1) as u32;
 
                     // Compute actual LNCC at this position and rotation
                     let lncc = self.compute_lncc_at_position(
-                        target_image,
-                        template_image,
-                        test_x,
-                        test_y,
-                        match_result.rotation_angle,
+                        target_image, template_image, test_x, test_y, match_result.rotation_angle
                     );
 
                     if lncc > best_correlation {
@@ -1609,71 +1286,22 @@ impl VulkanTensorMatcher {
 impl Drop for VulkanTensorMatcher {
     fn drop(&mut self) {
         unsafe {
-            // Wait for all GPU work to complete before destroying any resources
-            let _ = self._vulkan_device.device.device_wait_idle();
+            self._vulkan_device.device.destroy_pipeline(self.peak_pipeline, None);
+            self._vulkan_device.device.destroy_pipeline_layout(self.peak_pipeline_layout, None);
+            self._vulkan_device.device.destroy_descriptor_pool(self.peak_descriptor_pool, None);
+            self._vulkan_device.device.destroy_descriptor_set_layout(self.peak_descriptor_set_layout, None);
 
-            // Free descriptor sets before their pools (Vulkan requirement)
-            // Peak detection resources
-            let _ = self._vulkan_device.device.free_descriptor_sets(
-                self.peak_descriptor_pool,
-                &[self.peak_descriptor_set],
-            );
-            self._vulkan_device
-                .device
-                .destroy_descriptor_pool(self.peak_descriptor_pool, None);
-            self._vulkan_device
-                .device
-                .destroy_descriptor_set_layout(self.peak_descriptor_set_layout, None);
-            self._vulkan_device
-                .device
-                .destroy_pipeline(self.peak_pipeline, None);
-            self._vulkan_device
-                .device
-                .destroy_pipeline_layout(self.peak_pipeline_layout, None);
+            self._vulkan_device.device.destroy_pipeline(self.correlation_pipeline, None);
+            self._vulkan_device.device.destroy_pipeline_layout(self.correlation_pipeline_layout, None);
+            self._vulkan_device.device.destroy_descriptor_pool(self.correlation_descriptor_pool, None);
+            self._vulkan_device.device.destroy_descriptor_set_layout(self.correlation_descriptor_set_layout, None);
 
-            // Correlation resources
-            let _ = self._vulkan_device.device.free_descriptor_sets(
-                self.correlation_descriptor_pool,
-                &[self.correlation_descriptor_set],
-            );
-            self._vulkan_device
-                .device
-                .destroy_descriptor_pool(self.correlation_descriptor_pool, None);
-            self._vulkan_device
-                .device
-                .destroy_descriptor_set_layout(self.correlation_descriptor_set_layout, None);
-            self._vulkan_device
-                .device
-                .destroy_pipeline(self.correlation_pipeline, None);
-            self._vulkan_device
-                .device
-                .destroy_pipeline_layout(self.correlation_pipeline_layout, None);
+            self._vulkan_device.device.destroy_pipeline(self.tensor_gen_pipeline, None);
+            self._vulkan_device.device.destroy_pipeline_layout(self.tensor_gen_pipeline_layout, None);
+            self._vulkan_device.device.destroy_descriptor_pool(self.tensor_gen_descriptor_pool, None);
+            self._vulkan_device.device.destroy_descriptor_set_layout(self.tensor_gen_descriptor_set_layout, None);
 
-            // Tensor generation resources
-            let _ = self._vulkan_device.device.free_descriptor_sets(
-                self.tensor_gen_descriptor_pool,
-                &[self.tensor_gen_descriptor_set],
-            );
-            self._vulkan_device
-                .device
-                .destroy_descriptor_pool(self.tensor_gen_descriptor_pool, None);
-            self._vulkan_device
-                .device
-                .destroy_descriptor_set_layout(self.tensor_gen_descriptor_set_layout, None);
-            self._vulkan_device
-                .device
-                .destroy_pipeline(self.tensor_gen_pipeline, None);
-            self._vulkan_device
-                .device
-                .destroy_pipeline_layout(self.tensor_gen_pipeline_layout, None);
-
-            // Destroy command pool
-            self._vulkan_device
-                .device
-                .destroy_command_pool(self.compute_command_pool, None);
-
-            // memory_manager is dropped here (before _vulkan_device)
-            // _vulkan_device and _vulkan_instance are dropped last
+            self._vulkan_device.device.destroy_command_pool(self.compute_command_pool, None);
         }
     }
 }
