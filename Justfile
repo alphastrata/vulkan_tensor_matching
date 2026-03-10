@@ -3,14 +3,10 @@ rust_target := "target/release"
 python_package := "rust_python_lib"
 module_name := "rust_python_lib"
 venv_dir := "venv"
+cargo_target_dir := "./target"
 
 # Default target
 default: test
-
-# Setup development environment
-setup:
-    uv venv {{ venv_dir }}
-    uv sync --dev
 
 # Build Rust library in release mode
 build:
@@ -26,10 +22,10 @@ test:
     # Rust tests
     @if command -v cargo-nextest &> /dev/null; then \
         echo "Using cargo-nextest..."; \
-        cargo nextest run --release; \
+        CARGO_TARGET_DIR={{ cargo_target_dir }} cargo nextest run --release; \
     else \
         echo "cargo-nextest not found, using cargo test --release..."; \
-        cargo test --release; \
+        CARGO_TARGET_DIR={{ cargo_target_dir }} cargo test --release; \
     fi
     # Python tests
     uv run python tests/test_vulkan_matching.py
@@ -41,9 +37,9 @@ test-python:
 # Run Rust tests only
 test-rust:
     @if command -v cargo-nextest &> /dev/null; then \
-        cargo nextest run --release; \
+        CARGO_TARGET_DIR={{ cargo_target_dir }} cargo nextest run --release; \
     else \
-        cargo test --release; \
+        CARGO_TARGET_DIR={{ cargo_target_dir }} cargo test --release; \
     fi
 
 # Format all code (Rust + Python)

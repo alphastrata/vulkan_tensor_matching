@@ -957,7 +957,12 @@ impl VulkanTensorMatcher {
                 .queue_wait_idle(self._compute_queue)?;
         }
 
-        // Read results back from GPU
+        // Read atomic counter to get actual number of peaks found
+        let mut peak_count_data: [u32; 1] = [0];
+        self.memory_manager.device_to_host(&counter_buffer, &mut peak_count_data)?;
+        let peak_count = peak_count_data[0].min(max_results as u32) as usize;
+
+        // Read only the valid results
         let mut results: Vec<DetectionResult> = vec![
             DetectionResult {
                 x: 0,
@@ -969,23 +974,34 @@ impl VulkanTensorMatcher {
                 padding3: 0,
                 padding4: 0
             };
-            max_results
+            peak_count
         ];
-        self.memory_manager
-            .device_to_host(&results_buffer, &mut results)?;
+        
+        if peak_count > 0 {
+            self.memory_manager
+                .device_to_host(&results_buffer, &mut results)?;
+        }
 
         // Convert to TensorTemplateMatch structs
+        // Note: correlation is now normalized [0,1], rotation is in degrees
         let mut matches = Vec::new();
-        for result in results.iter().take(max_results) {
-            if result.correlation_fixed > 0 {
-                matches.push(TensorTemplateMatch {
-                    x: result.x,
-                    y: result.y,
-                    correlation: result.correlation_fixed as f32 / 10000.0,
-                    rotation_angle: result.rotation_fixed as f32 / 10000.0,
-                    confidence: result.correlation_fixed as f32 / 10000.0,
-                });
+        for result in results.iter() {
+            // correlation_fixed is now correlation * 10000 (still using fixed point in shader)
+            let correlation = result.correlation_fixed as f32 / 10000.0;
+            let rotation = result.rotation_fixed as f32 / 10000.0;
+            
+            // Skip invalid entries
+            if correlation <= 0.0 || result.x > target_image.width || result.y > target_image.height {
+                continue;
             }
+            
+            matches.push(TensorTemplateMatch {
+                x: result.x,
+                y: result.y,
+                correlation,
+                rotation_angle: rotation,
+                confidence: correlation,
+            });
         }
 
         // Apply position refinement (Algorithm 3 from the paper)

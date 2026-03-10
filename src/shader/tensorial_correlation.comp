@@ -50,8 +50,11 @@ layout(set = 0, binding = 5) uniform CorrelationParams {
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
 const uint NUM_TENSOR_COMPONENTS = 5u;
+const float PI = 3.14159265359;
 
 // Function to compute local normalisation factor w(x)
+// Based on Equation 2 from the paper: normalisation by local standard deviation
+// But with a floor to prevent blowup for uniform regions
 float computeNormalisationFactor(uint x, uint y) {
     float sum = 0.0;
     float sum_sq = 0.0;
@@ -79,22 +82,33 @@ float computeNormalisationFactor(uint x, uint y) {
 
     float mean = sum / float(count);
     float variance = (sum_sq / float(count)) - (mean * mean);
-
-    // Avoid division by zero
-    return variance > 1e-6 ? 1.0 / sqrt(variance) : 1.0;
+    
+    // Use a minimum variance floor to prevent blowup for uniform regions
+    // This is a practical fix - the paper's formula assumes non-uniform templates
+    float min_variance = 100.0;  // Minimum std dev of 10
+    float effective_variance = max(variance, min_variance);
+    
+    return 1.0 / sqrt(effective_variance);
 }
 
-// Function to compute tensorial correlation using simplified approach
+// Function to compute tensorial correlation using full tensor contraction
+// This implements the correlation between target image and tensor template
+// by contracting all 5 tensor components at each position.
+// Note: Normalization w(x) is applied separately in main()
 void computeTensorialCorrelation(uint result_x, uint result_y, out VulkanTensor2D result_tensor) {
     // Initialise result tensor to zero
     for (uint i = 0; i < 8; ++i) {
         result_tensor.components[i] = 0.0;
     }
 
-    float correlation_sum = 0.0;
-    float normalisation_factor = 0.0;
+    // Accumulators for each tensor component
+    float component_sums[5];
+    for (uint i = 0; i < 5; i++) {
+        component_sums[i] = 0.0;
+    }
 
-    // Compute correlation by summing product of template and target intensities
+    // Compute correlation by summing product of template tensors and target intensities
+    // For each template pixel, we contract its tensor with the target intensity
     for (uint ty = 0; ty < params.template_height; ++ty) {
         for (uint tx = 0; tx < params.template_width; ++tx) {
             uint target_x = result_x + tx;
@@ -107,19 +121,21 @@ void computeTensorialCorrelation(uint result_x, uint result_y, out VulkanTensor2
                 float target_intensity = target_data[target_pixel_idx];
                 VulkanTensor2D template_tensor = template_tensors[template_pixel_idx];
 
-                // Use first component of template tensor (which contains the intensity)
-                correlation_sum += template_tensor.components[0] * target_intensity;
-                normalisation_factor += target_intensity * target_intensity;
+                // Full tensor contraction: sum over all 5 components
+                // Each component contributes: template_component[i] * target_intensity
+                for (uint i = 0; i < NUM_TENSOR_COMPONENTS; i++) {
+                    component_sums[i] += template_tensor.components[i] * target_intensity;
+                }
             }
         }
     }
 
-    // Apply normalisation
-    if (normalisation_factor > 1e-6) {
-        result_tensor.components[0] = correlation_sum / sqrt(normalisation_factor);
-    } else {
-        result_tensor.components[0] = correlation_sum;
-    }
+    // Store components without normalization (w(x) applied in main)
+    result_tensor.components[0] = component_sums[0];
+    result_tensor.components[1] = component_sums[1];
+    result_tensor.components[2] = component_sums[2];
+    result_tensor.components[3] = component_sums[3];
+    result_tensor.components[4] = component_sums[4];
 }
 
 // Function to compute Frobenius norm as correlation strength
@@ -141,13 +157,19 @@ float determineOptimalRotation(VulkanTensor2D tensor) {
     float c1 = tensor.components[1]; // 4cos³θsinθ
     float c4 = tensor.components[4]; // sin⁴θ
 
+    float angle_rad;
     if (abs(c1) > 1e-6) {
-        return 0.25 * atan(2.0 * c1, c0 - c4);
+        angle_rad = 0.25 * atan(2.0 * c1, c0 - c4);
     } else if (c0 > c4) {
-        return 0.0;
+        angle_rad = 0.0;
     } else {
-        return 3.14159265359 * 0.5;
+        angle_rad = PI * 0.5;
     }
+
+    // Convert from radians to degrees and normalize to [0, 360)
+    float angle_deg = angle_rad * 180.0 / PI;
+    if (angle_deg < 0.0) angle_deg += 360.0;
+    return angle_deg;
 }
 
 void main() {
@@ -179,11 +201,16 @@ void main() {
 
     // Compute correlation strength (Frobenius norm)
     float correlation_strength = computeFrobeniusNorm(result_tensor);
+    
+    // Normalize to [0,1] range using a reference maximum
+    // For typical templates (50-100px) with 8-bit intensities, Frobenius norms
+    // range from ~100 to ~50000 after w(x) normalization. We clamp to [0,1].
+    float normalized_correlation = clamp(correlation_strength / 5000.0, 0.0, 1.0);
 
-    // Determine optimal rotation
+    // Determine optimal rotation (already in degrees from determineOptimalRotation)
     float optimal_angle = determineOptimalRotation(result_tensor);
 
     // Store results
-    correlation_results[result_idx] = correlation_strength;
+    correlation_results[result_idx] = normalized_correlation;
     rotation_results[result_idx] = optimal_angle;
 }

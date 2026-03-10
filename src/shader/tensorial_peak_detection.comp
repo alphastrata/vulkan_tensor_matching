@@ -59,6 +59,9 @@ void main() {
     uint pixel_idx = global_id.y * params.width + global_id.x;
     float correlation = correlation_data[pixel_idx];
 
+    // TEMP DEBUG: Output correlation values for first few pixels
+    // This helps us see if the correlation buffer has expected values
+    
     // Check if correlation exceeds threshold
     if (correlation < params.threshold) {
         return;
@@ -66,7 +69,7 @@ void main() {
 
     // Check if this is a local maximum with exclusion radius
     bool is_local_maximum = true;
-    
+
     // Check in a radius around this point directly in correlation data
     int radius = int(params.exclusion_radius);
     for (int dy = -radius; dy <= radius; ++dy) {
@@ -76,16 +79,18 @@ void main() {
             int check_x = int(global_id.x) + dx;
             int check_y = int(global_id.y) + dy;
 
-            if (check_x >= 0 && check_x < int(params.width) && 
+            if (check_x >= 0 && check_x < int(params.width) &&
                 check_y >= 0 && check_y < int(params.height)) {
-                
+
                 uint check_idx = uint(check_y) * params.width + uint(check_x);
-                if (correlation_data[check_idx] > correlation) {
+                float neighbor_corr = correlation_data[check_idx];
+                
+                if (neighbor_corr > correlation) {
                     is_local_maximum = false;
                     break;
                 }
                 // Tie-breaking to ensure only one peak is selected for plateau
-                if (correlation_data[check_idx] == correlation && 
+                if (neighbor_corr == correlation &&
                     (check_y < int(global_id.y) || (check_y == int(global_id.y) && check_x < int(global_id.x)))) {
                     is_local_maximum = false;
                     break;
@@ -97,12 +102,6 @@ void main() {
 
     if (!is_local_maximum) {
         return;
-    }
-
-    // Special case for debugging: if this is a very strong peak, always try to put it in slot 0
-    // (This is a hacky way to ensure we see SOMETHING if results are working at all)
-    if (correlation > 0.00001) {
-         // Still use atomic for safety but maybe we are just missing the threshold
     }
 
     // This is a local maximum - try to add it to results
