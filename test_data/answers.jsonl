@@ -1,0 +1,1 @@
+{"image_path": "lenna.png", "template_path": "templates/gt_000.png", "expected_matches": [{"x": 370, "y": 114, "w": 64, "h": 64, "angle": 0.0}]}
