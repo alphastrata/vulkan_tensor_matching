@@ -8,10 +8,10 @@ use crate::error::Result;
 use crate::tensor::tensor2d::VulkanTensor2D;
 use rustfft::{FftPlanner, num_complex::Complex};
 
-/// Constants from the paper
-pub const MASK_INNER_RATIO: f32 = 0.8; // Inner radius = 0.8 * template_radius
-pub const MASK_OUTER_RATIO: f32 = 1.0; // Outer radius = template_radius
-pub const FILTER_PARAMETER_A: f32 = 0.2; // a = 1/5 from Equation 3
+/// Constants from the paper (scaled by 1000 for CFFI compatibility)
+pub const MASK_INNER_RATIO: i32 = 800; // Inner radius = 0.8 * template_radius (800/1000)
+pub const MASK_OUTER_RATIO: i32 = 1000; // Outer radius = template_radius (1000/1000)
+pub const FILTER_PARAMETER_A: i32 = 200; // a = 0.2 from Equation 3 (200/1000)
 pub const REFINEMENT_RADIUS: u32 = 3; // rs = 3 voxels from Section 3.3
 
 /// Generate a soft mask with cosine tapering between inner and outer radii
@@ -94,7 +94,8 @@ fn apply_separable_filter_1d(data: &[f32], width: u32, height: u32, a: f32) -> V
 /// 2. Mask m that equals 1 within a certain radius and 0 outside
 pub fn apply_s_operator(image: &[f32], mask: &[f32], width: u32, height: u32) -> Vec<f32> {
     // 1. Apply low-pass filter
-    let filtered = apply_separable_filter_1d(image, width, height, FILTER_PARAMETER_A);
+    let a = FILTER_PARAMETER_A as f32 / 1000.0;
+    let filtered = apply_separable_filter_1d(image, width, height, a);
 
     // 2. Apply mask
     let result: Vec<f32> = mask
@@ -206,8 +207,8 @@ fn compute_local_normalisation(
 ) -> Vec<f32> {
     let mut normalisation_factors = vec![1.0; (width * height) as usize];
     let template_radius = ((template_width.min(template_height) as f32) / 2.0).max(1.0);
-    let inner_radius = template_radius * MASK_INNER_RATIO;
-    let outer_radius = template_radius * MASK_OUTER_RATIO;
+    let inner_radius = template_radius * (MASK_INNER_RATIO as f32 / 1000.0);
+    let outer_radius = template_radius * (MASK_OUTER_RATIO as f32 / 1000.0);
     let mask = generate_soft_mask(template_width, template_height, inner_radius, outer_radius);
 
     // For each position in the target image

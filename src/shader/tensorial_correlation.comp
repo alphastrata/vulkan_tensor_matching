@@ -1,6 +1,7 @@
 #version 450
 
-// NCC using the correct formula from corr.comp
+// Normalized Cross-Correlation (no rotation)
+// Simple, correct NCC implementation.
 
 layout(set = 0, binding = 0) restrict readonly buffer TargetImage {
     float target_data[];
@@ -10,19 +11,11 @@ layout(set = 0, binding = 1) restrict readonly buffer TemplateImage {
     float template_data[];
 };
 
-layout(set = 0, binding = 2) restrict writeonly buffer CorrelationMap {
-    float correlation_results[];
+layout(set = 0, binding = 2) restrict writeonly buffer ResultBuffer {
+    vec4 results[];  // (correlation, rotation=0, _, _) per position
 };
 
-layout(set = 0, binding = 3) restrict writeonly buffer RotationMap {
-    float rotation_results[];
-};
-
-layout(set = 0, binding = 4) restrict writeonly buffer TensorField {
-    float tensor_fields[];
-};
-
-layout(set = 0, binding = 5) uniform CorrelationParams {
+layout(set = 0, binding = 3) uniform CorrelationParams {
     uint target_width;
     uint target_height;
     uint template_width;
@@ -36,49 +29,60 @@ layout(set = 0, binding = 5) uniform CorrelationParams {
 layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
 
 void main() {
-    uint gx = gl_GlobalInvocationID.x;
-    uint gy = gl_GlobalInvocationID.y;
+    uvec3 g_id = gl_GlobalInvocationID;
+    uint out_w = params.target_width - params.template_width + 1;
+    uint out_h = params.target_height - params.template_height + 1;
 
-    uint out_width = params.target_width - params.template_width + 1;
-    uint out_height = params.target_height - params.template_height + 1;
+    if (g_id.x >= out_w || g_id.y >= out_h) return;
 
-    if (gx >= out_width || gy >= out_height) return;
+    uint out_idx = g_id.y * out_w + g_id.x;
+    uint count = params.template_width * params.template_height;
 
-    uint idx = gy * out_width + gx;
-
-    float target_sum = 0.0;
-    float tmpl_sum = 0.0;
-    float target_sum_sq = 0.0;
-    float tmpl_sum_sq = 0.0;
-    float prod_sum = 0.0;
-
+    // Pass 1: Compute target patch mean
+    float sum_f = 0.0;
     for (uint ty = 0; ty < params.template_height; ++ty) {
         for (uint tx = 0; tx < params.template_width; ++tx) {
-            uint target_idx = (gy + ty) * params.target_width + (gx + tx);
-            uint tmpl_idx = ty * params.template_width + tx;
-            float target_val = target_data[target_idx];
-            float tmpl_val = template_data[tmpl_idx];
-
-            target_sum += target_val;
-            tmpl_sum += tmpl_val;
-            target_sum_sq += target_val * target_val;
-            tmpl_sum_sq += tmpl_val * tmpl_val;
-            prod_sum += target_val * tmpl_val;
+            sum_f += target_data[(g_id.y + ty) * params.target_width + (g_id.x + tx)];
         }
     }
+    float mean_f = sum_f / float(count);
 
-    uint area = params.template_width * params.template_height;
-    float target_mean = target_sum / float(area);
-    float tmpl_mean = tmpl_sum / float(area);
+    // Pass 2: Compute target patch std (numerically stable two-pass)
+    float sum_sq_dev = 0.0;
+    for (uint ty = 0; ty < params.template_height; ++ty) {
+        for (uint tx = 0; tx < params.template_width; ++tx) {
+            float dev = target_data[(g_id.y + ty) * params.target_width + (g_id.x + tx)] - mean_f;
+            sum_sq_dev += dev * dev;
+        }
+    }
+    float std_f = sqrt(max(sum_sq_dev / float(count), 1e-6));
 
-    float target_var = target_sum_sq - target_mean * target_mean * float(area);
-    float tmpl_var = tmpl_sum_sq - tmpl_mean * tmpl_mean * float(area);
+    // Compute template mean and std (once per template, could be precomputed)
+    float sum_t = 0.0;
+    for (uint i = 0; i < count; ++i) {
+        sum_t += template_data[i];
+    }
+    float mean_t = sum_t / float(count);
+    
+    float sum_sq_t = 0.0;
+    for (uint i = 0; i < count; ++i) {
+        float dev = template_data[i] - mean_t;
+        sum_sq_t += dev * dev;
+    }
+    float std_t = sqrt(max(sum_sq_t / float(count), 1e-6));
 
-    float numerator = prod_sum - target_mean * tmpl_mean * float(area);
-    float denom = sqrt(target_var * tmpl_var);
+    // Compute NCC: sum of (normalized_target * normalized_template)
+    float ncc = 0.0;
+    float norm_scale = 1.0 / (std_f * std_t * float(count));
+    
+    for (uint ty = 0; ty < params.template_height; ++ty) {
+        for (uint tx = 0; tx < params.template_width; ++tx) {
+            float target_val = target_data[(g_id.y + ty) * params.target_width + (g_id.x + tx)];
+            float template_val = template_data[ty * params.template_width + tx];
+            ncc += (target_val - mean_f) * (template_val - mean_t);
+        }
+    }
+    ncc *= norm_scale;
 
-    float ncc = denom > 1e-6 ? numerator / denom : 0.0;
-
-    correlation_results[idx] = ncc;
-    rotation_results[idx] = 0.0;
+    results[out_idx] = vec4(clamp(ncc, -1.0, 1.0), 0.0, 0.0, 0.0);
 }
