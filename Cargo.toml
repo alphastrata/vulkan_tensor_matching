@@ -13,6 +13,10 @@ crate-type = ["cdylib", "rlib"]
 name = "lenna_vulkan_matching"
 path = "examples/lenna_vulkan_matching.rs"
 
+[[example]]
+name = "full_proof_pipeline"
+path = "examples/full_proof_pipeline.rs"
+
 [[bench]]
 name = "cpu_template_matching"
 harness = false

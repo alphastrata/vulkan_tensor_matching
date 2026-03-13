@@ -58,7 +58,7 @@ fn find_and_verify_location(
             if count > 0 {
                 let mean = sum / count as f32;
                 let var = (sum2 / count as f32) - (mean * mean);
-                if var > 0.05 {  // Minimum variance threshold
+                if var > 0.01 {  // Minimum variance threshold for distinctive template
                     candidates.push((x, y, var));
                 }
             }
