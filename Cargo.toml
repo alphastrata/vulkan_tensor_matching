@@ -1,9 +1,9 @@
 [package]
 name = "vulkan_tensor_matching"
 version = "0.1.0"
-edition = "2024"
-authors = ["jer, <alphastrata@gmail.com>"]
-description = "High-performance rotation-invariant template matching library using Vulkan compute shaders and tensor mathematics for GPU-accelerated image processing"
+edition = "2021"
+authors = ["jer <alphastrata@gmail.com>"]
+description = "GPU-accelerated template matching using Vulkan compute shaders"
 
 [lib]
 name = "vulkan_tensor_matching"
@@ -14,8 +14,8 @@ name = "lenna_vulkan_matching"
 path = "examples/lenna_vulkan_matching.rs"
 
 [[example]]
-name = "full_proof_pipeline"
-path = "examples/full_proof_pipeline.rs"
+name = "single_match"
+path = "examples/single_match.rs"
 
 [[bench]]
 name = "cpu_template_matching"
@@ -28,43 +28,28 @@ harness = false
 [dependencies]
 ash = "0.38"
 ash-window = "0.13"
-raw-window-handle = "0.6"
-winit = "0.30"
 image = "0.25"
 bytemuck = { version = "1.19", features = ["derive"] }
-nalgebra = "0.34"
-rayon = "1.10"
-thiserror = "2.0.17"
-memmap2 = "0.9.9"
+thiserror = "2.0"
 gpu-allocator = { version = "0.28", features = ["vulkan"] }
 log = "0.4"
 env_logger = "0.11"
-imageproc = "0.25"
-ab_glyph = "0.2.22"
+chrono = "0.4"
+ab_glyph = "0.2"
+imageproc = "0.26"
 rustfft = "6.1"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-pyo3 = { version = "0.23", features = ["extension-module"], optional = true }
-chrono = "0.4"
-
-# Async options;
-pollster = { version = "0.4", default-features = false, optional = true }
-tokio = { version = "1.48", features = ["full"], optional = true }
-smol = { version = "2.0", optional = true }
-
+pyo3 = { version = "0.28", features = ["extension-module"], optional = true }
 
 [build-dependencies]
-shaderc = "0.10.1"
+shaderc = "0.10"
 walkdir = "2.4"
 
 [dev-dependencies]
-criterion = "0.7.0"
+criterion = "0.8"
 test-case = "3.3"
-image = "0.25"
 
 [features]
-default = ["pollster"]
-tokio = ["dep:tokio"]
-smol = ["dep:smol"]
-pollster = ["dep:pollster"]
+default = []
 python = ["dep:pyo3"]

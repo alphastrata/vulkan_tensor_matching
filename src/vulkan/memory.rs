@@ -83,10 +83,10 @@ impl VulkanMemoryManager {
         // Try to get a buffer from the pool
         {
             let mut pool = self.buffer_pool.lock().unwrap();
-            if let Some(buffers) = pool.get_mut(&key)
-                && let Some(buffer) = buffers.pop()
-            {
-                return Ok(buffer);
+            if let Some(buffers) = pool.get_mut(&key) {
+                if let Some(buffer) = buffers.pop() {
+                    return Ok(buffer);
+                }
             }
         }
 
